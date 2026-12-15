@@ -22,6 +22,7 @@
     koz: "Aldığınız her el +50"
   };
   var HANDS_TOTAL = 20;
+  var NO_KOZ_HANDS = 4; // house rule: no trump game in the first 4 hands
 
   function suit(c) { return c[0]; }
   function rank(c) { return +c.slice(1); }
@@ -90,7 +91,7 @@
   function availableGames(g, seat) {
     var q = g.quotas[seat], out = [];
     if (q.ceza > 0) CEZA.forEach(function (t) { if (g.cezaCount[t] < 2) out.push({ type: t }); });
-    if (q.koz > 0) SUITS.forEach(function (s) { out.push({ type: "koz", trump: s }); });
+    if (q.koz > 0 && g.handIndex >= NO_KOZ_HANDS) SUITS.forEach(function (s) { out.push({ type: "koz", trump: s }); });
     return out;
   }
 
@@ -139,10 +140,16 @@
     var led = suit(h.trick[0].card);
     var follow = hand.filter(function (c) { return suit(c) === led; });
     if (follow.length) {
-      if (type === "koz" && led === trump) {
-        var top = highestTrump(h.trick, trump);
-        var higher = follow.filter(function (c) { return rank(c) > top; });
-        if (higher.length) return higher;
+      if (type === "koz") {
+        // house rule: in trump games you must beat the trick when you can ("geçmek mecburi").
+        // Once a trump has been played on a non-trump lead, a led-suit card cannot win, so any is fine.
+        var trumped = led !== trump && highestTrump(h.trick, trump) > 0;
+        if (!trumped) {
+          var top = 0;
+          h.trick.forEach(function (p) { if (suit(p.card) === led) top = Math.max(top, rank(p.card)); });
+          var higher = follow.filter(function (c) { return rank(c) > top; });
+          if (higher.length) return higher;
+        }
       }
       return follow;
     }
@@ -282,7 +289,7 @@
     });
     var cezaOpts = avail.filter(function (a) { return a.type !== "koz"; });
     var quota = g.quotas[seat];
-    var handsLeftForMe = Math.ceil((HANDS_TOTAL - g.handIndex) / 4);
+    var handsLeftForMe = Math.ceil((HANDS_TOTAL - Math.max(g.handIndex, NO_KOZ_HANDS)) / 4);
     var mustKoz = quota.koz > 0 && (quota.ceza === 0 || quota.koz >= handsLeftForMe);
     if (bestKoz && (mustKoz || bestScore >= 16)) return bestKoz;
     if (!cezaOpts.length) return bestKoz;
@@ -301,7 +308,7 @@
 
   var api = {
     SUITS: SUITS, SUIT_SYMBOL: SUIT_SYMBOL, SUIT_NAME: SUIT_NAME, CEZA: CEZA, GAME_NAME: GAME_NAME, GAME_HINT: GAME_HINT,
-    HANDS_TOTAL: HANDS_TOTAL, suit: suit, rank: rank, rankLabel: rankLabel, newDeck: newDeck, shuffle: shuffle,
+    HANDS_TOTAL: HANDS_TOTAL, NO_KOZ_HANDS: NO_KOZ_HANDS, suit: suit, rank: rank, rankLabel: rankLabel, newDeck: newDeck, shuffle: shuffle,
     newGame: newGame, startHand: startHand, availableGames: availableGames, chooseGame: chooseGame,
     legalCards: legalCards, playCard: playCard, collectTrick: collectTrick, trickWinner: trickWinner,
     isPenaltyCard: isPenaltyCard, scoreHand: scoreHand, gameLabel: gameLabel, botPlay: botPlay, botChoose: botChoose
