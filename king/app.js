@@ -115,6 +115,7 @@
 
   function startHost() {
     role = "host";
+    rememberTable();
     host = { phase: "lobby", players: [{ pid: pid, name: myName, bot: false, connected: true }, null, null, null], g: null, conns: {}, timers: {}, nextAt: 0, net: "..." };
     var saved = !LOCAL && store(hostKey());
     if (saved && saved !== "1") {
@@ -292,6 +293,7 @@
   var role = null, client = null, lastView = null;
   function startClient() {
     role = "client";
+    rememberTable();
     client = { conn: null, tries: 0, fatal: false };
     $("net").textContent = "Bağlanıyor…";
     connectLoop();
@@ -522,8 +524,20 @@
   }
 
   /* ---------------- START ---------------- */
+  function rememberTable() { if (!LOCAL) store("king-last", JSON.stringify({ code: code, t: Date.now() })); }
   function boot() {
     $("name").value = myName;
+    if (!code) {
+      try {
+        var last = JSON.parse(store("king-last") || "null");
+        if (last && last.code && Date.now() - last.t < 24 * 3600 * 1000) {
+          var b = $("btn-last");
+          b.textContent = "Son masaya dön (" + last.code + ")";
+          b.classList.remove("hidden");
+          b.addEventListener("click", function () { location.search = "?masa=" + last.code; });
+        }
+      } catch (e) { }
+    }
     var iAmHost = code && !LOCAL ? !!store(hostKey()) : false;
     if (code && !iAmHost) {
       $("start-host").classList.add("hidden");
@@ -562,5 +576,25 @@
   $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay") && overlayMode) closeOverlay(); });
   window.addEventListener("resize", function () { if (lastView && lastView.phase !== "lobby") renderTable(lastView); });
   setInterval(function () { if (lastView && lastView.phase === "handEnd" && !overlayMode) { lastView.now += 1000; renderOverlay(lastView); } }, 1000);
+  /* ---------------- install as an app ---------------- */
+  var deferredPrompt = null;
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if ("serviceWorker" in navigator && window.isSecureContext && !LOCAL) {
+    navigator.serviceWorker.register("sw.js").catch(function () { });
+  }
+  if (!standalone) {
+    $("install-box").classList.remove("hidden");
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; });
+    $("btn-install").addEventListener("click", function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+        return;
+      }
+      $(isIOS ? "install-ios" : "install-other").classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", function () { $("install-box").classList.add("hidden"); toast("King telefonunuza yüklendi."); });
+  }
   boot();
 })();
