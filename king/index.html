@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>King · Arkadaşlarla online</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F5C3A'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23F3E6C8'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+<style>
+:root{--felt:#1E5B3A;--felt2:#174A2F;--ink:#1B1410;--cream:#F3E6C8;--gold:#F2B544;--red:#C0392B;--card-w:64px;--card-h:92px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse at center,var(--felt) 0%,var(--felt2) 75%);color:var(--cream);min-height:100vh;overflow-x:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:11px 18px;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{background:var(--gold);color:var(--ink)}
+.btn2{background:transparent;color:var(--cream);border:1.5px solid rgba(243,230,200,.5)}
+.btn-red{background:var(--red);color:#fff}
+input{font:inherit;padding:12px 14px;border-radius:10px;border:1.5px solid rgba(243,230,200,.4);background:rgba(0,0,0,.25);color:var(--cream);width:100%}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0}
+.hidden{display:none!important}
+.center-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.panel{background:rgba(0,0,0,.32);border:1px solid rgba(243,230,200,.18);border-radius:18px;padding:24px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:16px}
+.muted{color:rgba(243,230,200,.7);font-size:14px;line-height:1.5}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:30px;letter-spacing:.18em;color:var(--gold);font-weight:700}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seat{border:1.5px dashed rgba(243,230,200,.35);border-radius:12px;padding:12px;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px}
+.seat.filled{border-style:solid;background:rgba(0,0,0,.2)}
+.seat small{color:rgba(243,230,200,.6)}
+.linkbox{display:flex;gap:8px}
+.linkbox input{font-size:13px}
+/* game */
+#game{min-height:100vh;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:rgba(0,0,0,.28);font-size:14px;flex-wrap:wrap}
+.topbar .game-name{font-weight:700;color:var(--gold)}
+.topbar button{padding:7px 12px;font-size:13px}
+.table{flex:1;display:grid;grid-template-columns:1fr minmax(220px,2fr) 1fr;grid-template-rows:auto 1fr;gap:8px;padding:10px 10px 0;align-items:center;justify-items:center;min-height:300px}
+.opp{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);min-width:120px;text-align:center;border:2px solid transparent;transition:border-color .2s}
+.opp.turn,.me-badge.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,181,68,.25)}
+.opp .name{font-weight:700;font-size:15px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opp .meta,.me-badge .meta{font-size:12px;color:rgba(243,230,200,.75)}
+.opp .backs{display:flex}
+.opp .backs span{width:12px;height:18px;border-radius:2px;background:linear-gradient(135deg,#7E2414,#B23A26);border:1px solid #F3E6C8;margin-left:-5px}
+.opp .backs span:first-child{margin-left:0}
+.badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:700}
+.badge.off{background:#777;color:#fff}
+#seat-top{grid-column:2;grid-row:1}
+#seat-left{grid-column:1;grid-row:2}
+#seat-right{grid-column:3;grid-row:2}
+.trick{grid-column:2;grid-row:2;position:relative;width:100%;max-width:300px;height:250px}
+.trick .card{position:absolute;transition:transform .25s}
+.trick .pos-b{left:50%;bottom:8px;transform:translateX(-50%)}
+.trick .pos-t{left:50%;top:8px;transform:translateX(-50%)}
+.trick .pos-l{left:8px;top:50%;transform:translateY(-50%) rotate(-8deg)}
+.trick .pos-r{right:8px;top:50%;transform:translateY(-50%) rotate(8deg)}
+.trick .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;color:rgba(243,230,200,.85);padding:0 20px;pointer-events:none}
+.card{width:var(--card-w);height:var(--card-h);border-radius:8px;background:#FFFDF7;color:#111;box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative;user-select:none;flex:none}
+.card.red{color:#C0392B}
+.card .tl{position:absolute;top:4px;left:6px;font-weight:700;font-size:17px;line-height:1;text-align:center}
+.card .tl i{display:block;font-style:normal;font-size:15px}
+.card .mid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}
+.card.win{box-shadow:0 0 0 3px var(--gold),0 2px 6px rgba(0,0,0,.35)}
+.me{padding:6px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.me-badge{display:flex;gap:10px;align-items:center;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.25);border:2px solid transparent;font-size:14px}
+.hand{display:flex;justify-content:center;padding:14px 8px 0;max-width:100%}
+.hand .card{margin-left:calc(var(--overlap) * -1);transition:transform .15s}
+.hand .card:first-child{margin-left:0}
+.hand .card.legal{cursor:pointer}
+.hand .card.legal:hover{transform:translateY(-12px)}
+.hand .card.dim{filter:brightness(.6)}
+.hand.myturn .card.legal{transform:translateY(-8px)}
+.hand.myturn .card.legal:hover{transform:translateY(-18px)}
+.overlay{position:fixed;inset:0;background:rgba(10,20,14,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.overlay .panel{max-width:560px;max-height:92vh;overflow:auto;background:#123A25;border-color:rgba(243,230,200,.25);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.choice{background:rgba(243,230,200,.1);color:var(--cream);border:1.5px solid rgba(243,230,200,.3);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;font-weight:600}
+.choice small{font-weight:400;color:rgba(243,230,200,.7);font-size:12px}
+.choice:hover:not(:disabled){border-color:var(--gold);background:rgba(242,181,68,.15)}
+.choice.koz{border-color:rgba(242,181,68,.5)}
+.suit-red{color:#FF7A6B}
+table.scores{width:100%;border-collapse:collapse;font-size:13px}
+table.scores th,table.scores td{padding:6px 4px;border-bottom:1px solid rgba(243,230,200,.15);text-align:right}
+table.scores th:first-child,table.scores td:first-child,table.scores td:nth-child(2){text-align:left}
+table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid rgba(243,230,200,.4)}
+.neg{color:#FF9C8F}.pos{color:#9FE0B0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;max-width:90vw}
+.handsum{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:16px}
+@media (max-width:640px){
+  :root{--card-w:46px;--card-h:68px}
+  .card .tl{font-size:13px;top:3px;left:4px}.card .tl i{font-size:12px}.card .mid{font-size:22px}
+  .table{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;padding:8px 6px 0;gap:6px}
+  #seat-top{grid-column:1 / span 2;grid-row:1}
+  #seat-left{grid-column:1;grid-row:2}
+  #seat-right{grid-column:2;grid-row:2}
+  .trick{grid-column:1 / span 2;grid-row:3;height:200px;max-width:260px}
+  .opp{min-width:0;width:100%;padding:8px}
+  .opp .name{font-size:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- start -->
+<section id="start" class="center-screen">
+  <div class="panel">
+    <h1 style="font-size:40px">King</h1>
+    <p class="muted">Arkadaşlarınızla online King. Bir kişi masa kurar, bağlantıyı diğerlerine gönderir. Üyelik gerekmez.</p>
+    <label class="muted" for="name">Adınız</label>
+    <input id="name" maxlength="16" placeholder="Örn. Serkan" autocomplete="nickname">
+    <div id="start-host"><button class="btn" id="btn-create" style="width:100%">Yeni masa kur</button></div>
+    <div id="start-join" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+      <p class="muted">Masa kodu: <b id="join-code" style="color:var(--gold)"></b></p>
+      <button class="btn" id="btn-join" style="width:100%">Masaya katıl</button>
+    </div>
+    <p id="start-status" class="muted"></p>
+  </div>
+</section>
+
+<!-- lobby -->
+<section id="lobby" class="center-screen hidden">
+  <div class="panel">
+    <h2>Masa</h2>
+    <div><div class="muted">Masa kodu</div><div class="code" id="lobby-code"></div></div>
+    <div id="lobby-share">
+      <div class="muted" style="margin-bottom:6px">Bu bağlantıyı arkadaşlarınıza gönderin:</div>
+      <div class="linkbox"><input id="share-link" readonly><button class="btn2" id="btn-copy">Kopyala</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><a id="btn-wa" class="btn" style="text-decoration:none;padding:10px 16px;border-radius:999px;background:#1F8F4E;color:#fff;font-weight:600" target="_blank" rel="noopener">WhatsApp'ta paylaş</a></div>
+    </div>
+    <div class="seats" id="lobby-seats"></div>
+    <p class="muted" id="lobby-note"></p>
+    <button class="btn" id="btn-start">Oyunu başlat</button>
+  </div>
+</section>
+
+<!-- game -->
+<section id="game" class="hidden">
+  <div class="topbar">
+    <div><span id="hand-no"></span> · <span class="game-name" id="game-name"></span></div>
+    <div style="display:flex;gap:6px;align-items:center"><span id="net" class="muted"></span><button class="btn2" id="btn-scores">Puanlar</button><button class="btn2" id="btn-rules">Kurallar</button></div>
+  </div>
+  <div class="table">
+    <div class="opp" id="seat-top"></div>
+    <div class="opp" id="seat-left"></div>
+    <div class="trick" id="trick"></div>
+    <div class="opp" id="seat-right"></div>
+  </div>
+  <div class="me">
+    <div class="me-badge" id="me-badge"></div>
+    <div class="hand" id="hand"></div>
+  </div>
+</section>
+
+<div id="overlay" class="overlay hidden"><div class="panel" id="overlay-panel"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="peerjs.min.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
