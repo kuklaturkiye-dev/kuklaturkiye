@@ -857,14 +857,17 @@
 
   /* ---------------- "El Almaz" photo: shown to everyone for 3 seconds when that game is chosen ---------------- */
   var splashDone = {};
+  var SPLASH = { el: { title: "EL ALMAZ", label: "El Almaz", img: "el-almaz.jpg" }, kiz: { title: "KIZ ALMAZ", label: "Kız Almaz", img: "kiz-almaz.jpg" } };
   function maybeSplash(v) {
     if (v.game && v.game.type === "kupa" && v.phase === "play") return maybeDancer(v);
-    if (!v.game || v.game.type !== "el" || v.phase !== "play") return;
+    var st = v.game && SPLASH[v.game.type];
+    if (!st || v.phase !== "play") return;
     var key = v.code + ":" + v.handIndex;
     if (splashDone[key]) return;
     splashDone[key] = true;
     if ((v.trick || []).length || v.trickNo) return; // joined mid-hand: no splash
     var s = $("splash");
+    s.querySelector(".splash-t").textContent = st.title; s.querySelector("img").src = st.img; s.setAttribute("aria-label", st.label);
     s.classList.remove("hidden");
     clearTimeout(s._t);
     s._t = setTimeout(function () { s.classList.add("hidden"); }, 3000);
