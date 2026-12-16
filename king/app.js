@@ -5,6 +5,8 @@
   var params = new URLSearchParams(location.search);
   var LOCAL = params.has("yerel"); // in-browser test transport (BroadcastChannel)
   var PREFIX = "kuklaturkiye-king-";
+  // developer testing only: ?sinyal=yerel uses a signalling server on this machine
+  var PEER_OPTS = params.get("sinyal") === "yerel" ? { host: location.hostname, port: 9000, path: "/king", secure: false, debug: 0 } : { debug: 0 };
   var CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var code = (params.get("masa") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 
@@ -70,8 +72,10 @@
     }
     var peer;
     (function open() {
-      peer = new Peer(PREFIX + code, { debug: 0 });
-      peer.on("open", function () { onStatus("ok"); });
+      peer = new Peer(PREFIX + code, PEER_OPTS);
+      myPeer = peer;
+      peer.on("call", onIncomingCall);
+      peer.on("open", function () { onStatus("ok"); if (voice.on) voiceAnnounce(); });
       peer.on("connection", function (conn) { conn.on("open", function () { onConn(wrapPeerConn(conn)); }); });
       peer.on("disconnected", function () { onStatus("net"); setTimeout(function () { try { if (!peer.destroyed) peer.reconnect(); } catch (e) { } }, 2500); });
       peer.on("error", function (err) {
@@ -90,7 +94,9 @@
       ch.postMessage({ to: "host", from: cid, kind: "open" });
       return api;
     }
-    var peer = new Peer({ debug: 0 }), done = false;
+    var peer = new Peer(PEER_OPTS), done = false;
+    myPeer = peer;
+    peer.on("call", onIncomingCall);
     var fail = function (why) { if (done) return; done = true; try { peer.destroy(); } catch (e) { } onClose(why); };
     peer.on("open", function () {
       var conn = peer.connect(PREFIX + code, { reliable: true });
@@ -124,6 +130,7 @@
         host.phase = s.phase; host.g = s.g; host.players = s.players;
         host.players.forEach(function (p, i) { if (p && i !== 0 && !p.bot) p.connected = false; });
         host.players[0].name = myName; host.players[0].connected = true;
+        host.players.forEach(function (p) { if (p) p.voice = null; });
         if (host.phase === "handEnd") host.nextAt = Date.now() + 4000;
         if (host.phase === "play" && host.g && host.g.hand && host.g.hand.trick.length === 4) scheduleCollect();
       } catch (e) { }
@@ -159,7 +166,7 @@
         var old = host.conns[cpid];
         host.conns[cpid] = conn;
         if (old && old !== conn) old.close();
-        host.players[seat] = { pid: cpid, name: name, bot: false, connected: true };
+        host.players[seat] = { pid: cpid, name: name, bot: false, connected: true, voice: null, muted: false };
         hostChanged();
         return;
       }
@@ -173,7 +180,7 @@
       var s = seatOf(cpid);
       if (s < 0) return;
       if (host.phase === "lobby") host.players[s] = null;
-      else host.players[s].connected = false;
+      else { host.players[s].connected = false; host.players[s].voice = null; }
       hostChanged();
     });
   }
@@ -184,6 +191,9 @@
       if (m.t === "choose") {
         if (host.phase !== "play" || !g.hand || g.hand.game) return;
         K.chooseGame(g, seat, m.game);
+      } else if (m.t === "voice") {
+        host.players[seat].voice = m.peerId ? String(m.peerId).slice(0, 80) : null;
+        host.players[seat].muted = !!m.muted;
       } else if (m.t === "play") {
         if (host.phase !== "play") return;
         K.playCard(g, seat, String(m.card));
@@ -251,7 +261,7 @@
     var g = host.g, h = g && g.hand;
     var v = {
       t: "state", phase: host.phase, code: code, you: seat, isHost: seat === 0,
-      players: host.players.map(function (p) { return p && { name: p.name, bot: !!p.bot, connected: p.bot || !!p.connected }; }),
+      players: host.players.map(function (p) { return p && { name: p.name, bot: !!p.bot, connected: p.bot || !!p.connected, voice: p.voice || null, muted: !!p.muted }; }),
       nextAt: host.nextAt, now: Date.now()
     };
     if (g) {
@@ -261,6 +271,10 @@
       v.chooser = h.chooser; v.game = h.game; v.trick = h.trick; v.turn = h.turn; v.trickNo = h.trickNo;
       v.hand = h.hands[seat]; v.counts = h.hands.map(function (x) { return x.length; });
       v.summary = [0, 1, 2, 3].map(function (s) { return penaltySummary(h, s); });
+      v.penCards = [0, 1, 2, 3].map(function (s) {
+        if (!h.game || ["kupa", "erkek", "kiz", "rifki"].indexOf(h.game.type) < 0) return [];
+        return h.taken[s].filter(function (c) { return K.isPenaltyCard(h.game.type, c); });
+      });
       v.legal = host.phase === "play" ? K.legalCards(g, seat) : [];
       v.available = host.phase === "play" && !h.game && h.chooser === seat ? K.availableGames(g, seat) : [];
       v.handScores = h.scores;
@@ -303,12 +317,13 @@
     client.handle = clientConnect(function (conn) {
       client.conn = conn; client.tries = 0;
       conn.send({ t: "hello", pid: pid, name: myName });
+      if (voice.on) voiceAnnounce();
       $("net").textContent = "Bağlı";
       $("start-status").textContent = "Bağlandı.";
     }, function (m) {
       if (m.t === "state") { lastView = m; render(m); }
       else if (m.t === "err") {
-        if (m.fatal) { client.fatal = true; show("start"); $("start-status").textContent = m.msg; $("btn-join").disabled = false; }
+        if (m.fatal) { client.fatal = true; try { localStorage.removeItem("king-last"); } catch (e) { } try { if (voice.on) voiceLeave(); } catch (e) { } show("start"); $("start-status").textContent = m.msg; $("btn-join").disabled = false; }
         else toast(m.msg);
       }
     }, function (why) {
@@ -322,7 +337,7 @@
     });
   }
   function send(m) {
-    if (role === "host") { if (m.t === "choose" || m.t === "play") hostAction(0, m); return; }
+    if (role === "host") { if (m.t === "choose" || m.t === "play" || m.t === "voice") hostAction(0, m); return; }
     if (client && client.conn) client.conn.send(m); else toast("Bağlantı yok, yeniden bağlanılıyor…");
   }
 
@@ -332,10 +347,12 @@
 
   function render(v) {
     lastView = v;
-    if (v.phase === "lobby") { renderLobby(v); return; }
+    if (v.phase === "lobby") { renderLobby(v); if (overlayMode === "exit") renderOverlay(v); else $("overlay").classList.add("hidden"); return; }
     show("game");
     renderTable(v);
     renderOverlay(v);
+    syncCalls(v);
+    renderVoiceBar(v);
   }
 
   function renderLobby(v) {
@@ -364,6 +381,17 @@
     else $("lobby-note").textContent = full ? "Masa dolu. Kurucu oyunu başlatınca oyun açılacak." : "Diğer oyuncular bekleniyor…";
   }
 
+  function penChips(v, s) {
+    var cards = (v.penCards || [])[s] || [];
+    if (!cards.length) return null;
+    var order = { S: 0, H: 1, C: 2, D: 3 };
+    cards = cards.slice().sort(function (x, y) { return K.rank(y) - K.rank(x) || order[K.suit(x)] - order[K.suit(y)]; });
+    return el("div", { cls: "pens", title: "Yediği cezalı kartlar" }, cards.map(function (c) {
+      var su = K.suit(c), red = su === "H" || su === "D";
+      return el("span", { cls: "mini" + (red ? " red" : ""), text: K.rankLabel(K.rank(c)) + K.SUIT_SYMBOL[su] });
+    }));
+  }
+
   function oppBox(v, s) {
     var p = v.players[s] || { name: "Boş", connected: false };
     var box = el("div", {});
@@ -371,12 +399,13 @@
     if (p.bot) badges.push(el("span", { cls: "badge", text: "BOT" }));
     if (!p.connected) badges.push(el("span", { cls: "badge off", text: "Bağlantı yok" }));
     if (v.chooser === s) badges.push(el("span", { cls: "badge", text: "Seçen" }));
-    box.appendChild(el("div", { cls: "name", text: p.name }));
+    box.appendChild(el("div", { cls: "name", text: (p.voice ? (p.muted ? "🔇 " : "🎙 ") : "") + p.name }));
     if (badges.length) box.appendChild(el("div", { style: "display:flex;gap:4px;flex-wrap:wrap;justify-content:center" }, badges));
     var backs = el("div", { cls: "backs" });
     for (var i = 0; i < Math.min(13, (v.counts || [])[s] || 0); i++) backs.appendChild(el("span"));
     box.appendChild(backs);
     box.appendChild(el("div", { cls: "meta", text: (v.summary ? v.summary[s] : "") + " · Toplam " + fmt((v.totals || [0, 0, 0, 0])[s]) }));
+    var chips = penChips(v, s); if (chips) box.appendChild(chips);
     if (v.isHost && !p.connected && !p.bot && v.phase !== "lobby") box.appendChild(el("button", { cls: "btn2", style: "padding:5px 10px;font-size:12px", text: "Yerine bot oynasın", onclick: function () { hostBotFor(s); } }));
     return box;
   }
@@ -400,6 +429,7 @@
     me.appendChild(el("b", { text: nameOf(v, v.you) }));
     if (v.chooser === v.you) me.appendChild(el("span", { cls: "badge", text: "Seçen" }));
     me.appendChild(el("span", { cls: "meta", text: (v.summary ? v.summary[v.you] : "") + " · Toplam " + fmt((v.totals || [0, 0, 0, 0])[v.you]) }));
+    var myChips = penChips(v, v.you); if (myChips) me.appendChild(myChips);
     // trick
     var tr = clear($("trick"));
     var trick = v.trick || [];
@@ -430,8 +460,8 @@
   }
 
   var overlayMode = null;
-  function closeOverlay() { overlayMode = null; $("overlay").classList.add("hidden"); if (lastView) renderOverlay(lastView); }
-  function openOverlay(mode) { overlayMode = mode; if (lastView) renderOverlay(lastView); }
+  function closeOverlay() { overlayMode = null; $("overlay").classList.add("hidden"); if (lastView && lastView.phase !== "lobby") renderOverlay(lastView); }
+  function openOverlay(mode) { overlayMode = mode; if (lastView) renderOverlay(lastView); else if (mode === "exit") exitTable(); }
 
   function scoreTable(v) {
     var head = el("tr", {}, [el("th", { text: "#" }), el("th", { text: "Oyun" })].concat(v.players.map(function (p) { return el("th", { text: p ? p.name : "-" }); })));
@@ -507,6 +537,17 @@
       panel.appendChild(closeBtn);
       return;
     }
+    if (mode === "exit") {
+      panel.appendChild(el("h2", { text: "Masadan çıkılsın mı?" }));
+      panel.appendChild(el("p", { cls: "muted", text: role === "host"
+        ? "Masayı siz kurdunuz. Çıkarsanız masa kapanır ve oyun herkes için biter."
+        : "Çıktıktan sonra aynı bağlantıyla yeniden katılabilirsiniz; oyun sürerken koltuğunuz sizi bekler." }));
+      panel.appendChild(el("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, [
+        el("button", { cls: "btn-red", text: role === "host" ? "Masayı kapat ve çık" : "Evet, çık", onclick: exitTable }),
+        el("button", { cls: "btn2", text: "Vazgeç", onclick: closeOverlay })
+      ]));
+      return;
+    }
     if (mode === "rules") {
       panel.appendChild(el("h2", { text: "Kurallar" }));
       [
@@ -521,6 +562,147 @@
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });
       panel.appendChild(closeBtn);
     }
+  }
+
+
+  /* ---------------- VOICE CHAT (WebRTC audio, every player calls every other) ---------------- */
+  var myPeer = null;
+  var voice = { on: false, stream: null, muted: false, calls: {}, pending: {}, audio: {}, meters: {}, ctx: null };
+  var voiceSupported = !LOCAL && window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+  function voiceAnnounce() { send({ t: "voice", peerId: voice.on && myPeer ? myPeer.id : null, muted: voice.muted }); }
+
+  function voiceJoin() {
+    if (!voiceSupported) { toast(window.isSecureContext ? "Bu tarayıcı sesli sohbeti desteklemiyor." : "Sesli sohbet için sayfayı https:// ile açın."); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }).then(function (stream) {
+      voice.stream = stream; voice.on = true; voice.muted = false;
+      try { voice.ctx = voice.ctx || new (window.AudioContext || window.webkitAudioContext)(); voice.ctx.resume && voice.ctx.resume(); } catch (e) { }
+      meter("me", stream);
+      voiceAnnounce();
+      if (lastView) render(lastView);
+      toast("Sesli sohbete katıldınız.");
+    }).catch(function () { toast("Mikrofona izin verilmedi. Tarayıcı ayarlarından mikrofon iznini açın."); });
+  }
+
+  function voiceLeave() {
+    Object.keys(voice.calls).forEach(endCall);
+    Object.keys(voice.pending).forEach(function (k) { try { voice.pending[k].close(); } catch (e) { } });
+    voice.pending = {};
+    if (voice.stream) voice.stream.getTracks().forEach(function (t) { t.stop(); });
+    voice.stream = null; voice.on = false; delete voice.meters.me;
+    voiceAnnounce();
+    if (lastView) render(lastView);
+  }
+
+  function voiceMute() {
+    voice.muted = !voice.muted;
+    if (voice.stream) voice.stream.getAudioTracks().forEach(function (t) { t.enabled = !voice.muted; });
+    voiceAnnounce();
+    if (lastView) renderVoiceBar(lastView);
+  }
+
+  function tableVoiceIds(v) {
+    var ids = {};
+    (v && v.players || []).forEach(function (p, s) { if (p && p.voice && s !== v.you) ids[p.voice] = s; });
+    return ids;
+  }
+
+  function setupCall(call, remoteId) {
+    voice.calls[remoteId] = call;
+    call.on("stream", function (rs) { attachAudio(remoteId, rs); });
+    var gone = function () { if (voice.calls[remoteId] === call) { delete voice.calls[remoteId]; removeAudio(remoteId); } };
+    call.on("close", gone); call.on("error", gone);
+  }
+
+  function onIncomingCall(call) {
+    if (!voice.on) { try { call.close(); } catch (e) { } return; }
+    if (tableVoiceIds(lastView)[call.peer] === undefined) {
+      // the table update naming this caller may still be on its way: wait briefly
+      voice.pending[call.peer] = call;
+      setTimeout(function () { if (voice.pending[call.peer] === call) { delete voice.pending[call.peer]; try { call.close(); } catch (e) { } } }, 4000);
+      return;
+    }
+    if (voice.calls[call.peer]) { try { voice.calls[call.peer].close(); } catch (e) { } }
+    call.answer(voice.stream);
+    setupCall(call, call.peer);
+  }
+
+  function syncCalls(v) {
+    var want = tableVoiceIds(v);
+    Object.keys(voice.pending).forEach(function (id) {
+      if (want[id] !== undefined && voice.on) { var c = voice.pending[id]; delete voice.pending[id]; onIncomingCall(c); }
+    });
+    if (!voice.on || !myPeer || !voice.stream) { Object.keys(voice.calls).forEach(endCall); return; }
+    Object.keys(voice.calls).forEach(function (id) { if (want[id] === undefined) endCall(id); });
+    Object.keys(want).forEach(function (id) {
+      if (!voice.calls[id] && v.you < want[id]) {
+        try { var call = myPeer.call(id, voice.stream); if (call) setupCall(call, id); } catch (e) { }
+      }
+    });
+  }
+
+  function endCall(id) {
+    var c = voice.calls[id]; delete voice.calls[id];
+    try { c && c.close(); } catch (e) { }
+    removeAudio(id);
+  }
+
+  function attachAudio(id, stream) {
+    var a = voice.audio[id];
+    if (!a) { a = document.createElement("audio"); a.autoplay = true; a.setAttribute("playsinline", ""); $("audios").appendChild(a); voice.audio[id] = a; }
+    a.srcObject = stream;
+    var pl = a.play(); if (pl && pl.catch) pl.catch(function () { toast("Sesi duymak için ekrana bir kez dokunun."); document.addEventListener("click", function once() { a.play(); document.removeEventListener("click", once); }); });
+    meter(id, stream);
+  }
+  function removeAudio(id) {
+    var a = voice.audio[id]; if (a) { a.srcObject = null; a.remove(); delete voice.audio[id]; }
+    delete voice.meters[id];
+  }
+
+  function meter(id, stream) {
+    if (!voice.ctx) return;
+    try {
+      var src = voice.ctx.createMediaStreamSource(stream), an = voice.ctx.createAnalyser();
+      an.fftSize = 512; src.connect(an);
+      voice.meters[id] = { an: an, buf: new Uint8Array(an.fftSize) };
+    } catch (e) { }
+  }
+  setInterval(function () {
+    var v = lastView; if (!v || v.phase === "lobby") return;
+    var speaking = {};
+    Object.keys(voice.meters).forEach(function (id) {
+      var m = voice.meters[id]; m.an.getByteTimeDomainData(m.buf);
+      var peak = 0; for (var i = 0; i < m.buf.length; i++) peak = Math.max(peak, Math.abs(m.buf[i] - 128));
+      if (peak > 14) speaking[id === "me" ? v.you : tableVoiceIds(v)[id]] = true;
+    });
+    if (voice.muted) delete speaking[v.you];
+    var posMap = { r: "seat-right", t: "seat-top", l: "seat-left", b: "me-badge" };
+    for (var s = 0; s < 4; s++) { var node = $(posMap[relPos(v, s)]); if (node) node.classList.toggle("speaking", !!speaking[s]); }
+  }, 150);
+
+  function renderVoiceBar(v) {
+    var b = $("btn-voice"), m = $("btn-mute");
+    if (!voiceSupported && LOCAL) { b.classList.add("hidden"); m.classList.add("hidden"); return; }
+    b.textContent = voice.on ? "Sesten ayrıl" : "🎙 Sesli sohbet";
+    m.classList.toggle("hidden", !voice.on);
+    m.textContent = voice.muted ? "🔇 Mikrofon kapalı" : "🎙 Mikrofon açık";
+    var others = (v.players || []).filter(function (p, s) { return p && p.voice && s !== v.you; }).length;
+    b.title = voice.on ? others + " kişi seste" : "Masadakilerle sesli konuşun";
+  }
+
+  /* ---------------- LEAVE THE TABLE ---------------- */
+  function exitTable() {
+    try { if (voice.on) voiceLeave(); } catch (e) { }
+    try { localStorage.removeItem("king-last"); } catch (e) { }
+    if (role === "host" && host) {
+      Object.keys(host.conns).forEach(function (k) { host.conns[k].send({ t: "err", fatal: true, msg: "Masayı kuran kişi masayı kapattı." }); });
+      try { localStorage.removeItem(hostKey()); } catch (e) { }
+      Object.keys(host.timers).forEach(function (k) { clearTimeout(host.timers[k]); });
+      setTimeout(function () { try { myPeer && myPeer.destroy(); } catch (e) { } location.href = location.pathname + (LOCAL ? "?yerel=1" : ""); }, 400);
+      return;
+    }
+    if (client) { client.fatal = true; try { client.handle && client.handle.close(); } catch (e) { } }
+    location.href = location.pathname + (LOCAL ? "?yerel=1" : "");
   }
 
   /* ---------------- START ---------------- */
@@ -572,6 +754,10 @@
     (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function () { toast("Bağlantı kopyalandı"); }, function () { document.execCommand && document.execCommand("copy"); toast("Bağlantı kopyalandı"); });
   });
   $("btn-scores").addEventListener("click", function () { openOverlay("scores"); });
+  $("btn-voice").addEventListener("click", function () { if (voice.on) voiceLeave(); else voiceJoin(); });
+  $("btn-mute").addEventListener("click", voiceMute);
+  $("btn-exit").addEventListener("click", function () { openOverlay("exit"); });
+  $("btn-exit-lobby").addEventListener("click", function () { openOverlay("exit"); });
   $("btn-rules").addEventListener("click", function () { openOverlay("rules"); });
   $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay") && overlayMode) closeOverlay(); });
   window.addEventListener("resize", function () { if (lastView && lastView.phase !== "lobby") renderTable(lastView); });
