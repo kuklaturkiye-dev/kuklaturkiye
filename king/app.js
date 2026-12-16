@@ -123,7 +123,7 @@
   function startHost() {
     role = "host";
     rememberTable();
-    host = { phase: "lobby", players: [{ pid: pid, name: myName, bot: false, connected: true }, null, null, null], g: null, conns: {}, timers: {}, nextAt: 0, net: "..." };
+    host = { phase: "lobby", players: [{ pid: pid, name: myName, bot: false, connected: true }, null, null, null], g: null, conns: {}, timers: {}, nextAt: 0, net: "...", guests: {}, guestSeq: 100 };
     var saved = !LOCAL && store(hostKey());
     if (saved && saved !== "1") {
       try {
@@ -161,8 +161,16 @@
         cpid = String(m.pid || "").slice(0, 40);
         var name = String(m.name || "Oyuncu").slice(0, 16).trim() || "Oyuncu";
         var seat = seatOf(cpid);
-        if (seat < 0 && host.phase === "lobby") { seat = host.players.indexOf(null); }
-        if (seat < 0) { conn.send({ t: "err", fatal: true, msg: "Masa dolu ya da oyun başladı." }); return; }
+        if (seat < 0 && host.phase === "lobby" && !m.spectate) { seat = host.players.indexOf(null); }
+        if (seat < 0) {
+          // no seat for this person: they watch the table as a guest
+          if (Object.keys(host.guests).length >= 8 && !host.guests[cpid]) { conn.send({ t: "err", fatal: true, msg: "Masada yer yok." }); return; }
+          var og = host.guests[cpid];
+          if (og && og.conn !== conn) og.conn.close();
+          host.guests[cpid] = { key: og ? og.key : host.guestSeq++, name: name, conn: conn, voice: null, muted: false };
+          hostChanged();
+          return;
+        }
         if (seat === 0) { conn.send({ t: "err", fatal: true, msg: "Bu masayı siz kurdunuz; bu sekmeyi kapatın." }); return; }
         var old = host.conns[cpid];
         host.conns[cpid] = conn;
@@ -171,11 +179,17 @@
         hostChanged();
         return;
       }
+      var gst = host.guests[cpid];
+      if (gst && gst.conn === conn) {
+        if (m.t === "voice") { gst.voice = m.peerId ? String(m.peerId).slice(0, 80) : null; gst.muted = !!m.muted; hostChanged(); }
+        return;
+      }
       var s = seatOf(cpid);
       if (s < 0 || host.conns[cpid] !== conn) return;
       hostAction(s, m, conn);
     });
     conn.onClose(function () {
+      if (cpid && host.guests[cpid] && host.guests[cpid].conn === conn) { delete host.guests[cpid]; hostChanged(); return; }
       if (!cpid || host.conns[cpid] !== conn) return;
       delete host.conns[cpid];
       var s = seatOf(cpid);
@@ -243,6 +257,7 @@
       var p = host.players[i];
       if (p && !p.bot && host.conns[p.pid]) host.conns[p.pid].send(buildView(i));
     }
+    Object.keys(host.guests).forEach(function (k) { var gs = host.guests[k]; gs.conn.send(buildView(0, gs.key)); });
     render(buildView(0));
   }
 
@@ -258,10 +273,12 @@
     return "";
   }
 
-  function buildView(seat) {
-    var g = host.g, h = g && g.hand;
+  function buildView(seat, guestKey) {
+    var g = host.g, h = g && g.hand, spectator = guestKey !== undefined;
     var v = {
-      t: "state", phase: host.phase, code: code, you: seat, isHost: seat === 0,
+      t: "state", phase: host.phase, code: code, you: seat, isHost: seat === 0 && !spectator,
+      spectator: spectator, me: spectator ? guestKey : seat,
+      guests: Object.keys(host.guests).map(function (k) { var x = host.guests[k]; return { key: x.key, name: x.name, voice: x.voice, muted: x.muted }; }),
       players: host.players.map(function (p) { return p && { name: p.name, bot: !!p.bot, connected: p.bot || !!p.connected, voice: p.voice || null, muted: !!p.muted }; }),
       nextAt: host.nextAt, now: Date.now()
     };
@@ -270,14 +287,14 @@
     }
     if (h) {
       v.chooser = h.chooser; v.game = h.game; v.trick = h.trick; v.turn = h.turn; v.trickNo = h.trickNo;
-      v.hand = h.hands[seat]; v.counts = h.hands.map(function (x) { return x.length; });
+      v.hand = spectator ? [] : h.hands[seat]; v.counts = h.hands.map(function (x) { return x.length; });
       v.summary = [0, 1, 2, 3].map(function (s) { return penaltySummary(h, s); });
       v.penCards = [0, 1, 2, 3].map(function (s) {
         if (!h.game || ["kupa", "erkek", "kiz", "rifki"].indexOf(h.game.type) < 0) return [];
         return h.taken[s].filter(function (c) { return K.isPenaltyCard(h.game.type, c); });
       });
-      v.legal = host.phase === "play" ? K.legalCards(g, seat) : [];
-      v.available = host.phase === "play" && !h.game && h.chooser === seat ? K.availableGames(g, seat) : [];
+      v.legal = host.phase === "play" && !spectator ? K.legalCards(g, seat) : [];
+      v.available = host.phase === "play" && !spectator && !h.game && h.chooser === seat ? K.availableGames(g, seat) : [];
       v.handScores = h.scores;
     }
     return v;
@@ -306,10 +323,10 @@
 
   /* ---------------- CLIENT ---------------- */
   var role = null, client = null, lastView = null;
-  function startClient() {
+  function startClient(spectate) {
     role = "client";
     rememberTable();
-    client = { conn: null, tries: 0, fatal: false };
+    client = { conn: null, tries: 0, fatal: false, spectate: !!spectate };
     $("net").textContent = "Bağlanıyor…";
     connectLoop();
   }
@@ -317,14 +334,14 @@
     if (client.fatal) return;
     client.handle = clientConnect(function (conn) {
       client.conn = conn; client.tries = 0;
-      conn.send({ t: "hello", pid: pid, name: myName });
+      conn.send({ t: "hello", pid: pid, name: myName, spectate: !!client.spectate });
       if (voice.on) voiceAnnounce();
       $("net").textContent = "Bağlı";
       $("start-status").textContent = "Bağlandı.";
     }, function (m) {
       if (m.t === "state") { lastView = m; render(m); }
       else if (m.t === "err") {
-        if (m.fatal) { client.fatal = true; try { localStorage.removeItem("king-last"); } catch (e) { } try { if (voice.on) voiceLeave(); } catch (e) { } show("start"); $("start-status").textContent = m.msg; $("btn-join").disabled = false; }
+        if (m.fatal) { client.fatal = true; $("btn-watch").disabled = false; try { localStorage.removeItem("king-last"); } catch (e) { } try { if (voice.on) voiceLeave(); } catch (e) { } show("start"); $("start-status").textContent = m.msg; $("btn-join").disabled = false; }
         else toast(m.msg);
       }
     }, function (why) {
@@ -375,10 +392,12 @@
       }
       seats.appendChild(el("div", { cls: "seat" + (p ? " filled" : "") }, kids));
     });
+    if ((v.guests || []).length) seats.appendChild(el("div", { cls: "seat filled", style: "grid-column:1 / -1" }, [el("span", {}, ["Misafirler: " + v.guests.map(function (x) { return x.name; }).join(", "), el("br"), el("small", { text: "İzleyici" })])]));
     var full = v.players.every(function (p) { return p; });
     $("btn-start").classList.toggle("hidden", !v.isHost);
     $("btn-start").disabled = !full;
     if (v.isHost) { if (host.net === "ok") $("lobby-note").textContent = noteText(); }
+    else if (v.spectator) $("lobby-note").textContent = "Misafir olarak katıldınız. Oyun başlayınca masayı izleyebilirsiniz.";
     else $("lobby-note").textContent = full ? "Masa dolu. Kurucu oyunu başlatınca oyun açılacak." : "Diğer oyuncular bekleniyor…";
   }
 
@@ -397,7 +416,7 @@
     var pos = relPos(v, s), node = clear($("plate-" + pos));
     var p = v.players[s] || { name: "Boş", connected: false };
     var total = (v.totals || [0, 0, 0, 0])[s];
-    var name = s === v.you ? "Siz" : p.name;
+    var name = s === v.you && !v.spectator ? "Siz" : p.name;
     node.appendChild(el("div", { cls: "pn" }, [(p.voice ? (p.muted ? "🔇 " : "🎙 ") : "") + name, el("b", { text: String(total) })]));
     var tags = [];
     if (p.bot) tags.push(el("span", { cls: "tag", text: "BOT" }));
@@ -438,11 +457,12 @@
 
   function renderTable(v) {
     var layout = sizeTable(v);
-    $("hand-no").textContent = "El " + (v.handIndex + 1) + "/" + K.HANDS_TOTAL;
+    var gl = (v.guests || []).length;
+    $("hand-no").textContent = "El " + (v.handIndex + 1) + "/" + K.HANDS_TOTAL + (gl ? " · " + gl + " misafir" : "");
     var gn = clear($("game-name"));
     gn.appendChild(v.game ? gameLabelEl(v.game) : el("span", { text: "Oyun seçiliyor" }));
     for (var s = 0; s < 4; s++) plateFill(v, s);
-    var myTurn = v.phase === "play" && v.game && v.turn === v.you && (v.trick || []).length < 4;
+    var myTurn = !v.spectator && v.phase === "play" && v.game && v.turn === v.you && (v.trick || []).length < 4;
     // trick
     var tr = clear($("trick"));
     var trick = v.trick || [];
@@ -450,7 +470,7 @@
     trick.forEach(function (p) { tr.appendChild(cardEl(p.card, "pos-" + relPos(v, p.seat) + (p.seat === winner ? " win" : ""))); });
     if (!trick.length) {
       var msg = "";
-      if (v.phase === "play" && !v.game) msg = v.chooser === v.you ? "Oyunu seçin" : nameOf(v, v.chooser) + " oyunu seçiyor…";
+      if (v.phase === "play" && !v.game) msg = v.chooser === v.you && !v.spectator ? "Oyunu seçin" : nameOf(v, v.chooser) + " oyunu seçiyor…";
       else if (v.phase === "play" && myTurn) msg = "Sıra sizde";
       tr.appendChild(el("div", { cls: "msg", text: msg }));
     }
@@ -460,6 +480,12 @@
     var legal = v.legal || [];
     var cards = v.hand || [];
     var rowsCards = layout.rows === 2 ? [cards.slice(0, layout.perRow), cards.slice(layout.perRow)] : [cards];
+    if (v.spectator) {
+      hand.appendChild(el("div", { style: "margin-top:24px;color:#FFF4E0;text-align:center;font-size:17px;text-shadow:0 1px 2px rgba(0,0,0,.6)" }, [
+        el("b", { text: "Misafir olarak izliyorsunuz" }), el("br"),
+        el("span", { style: "font-size:14px", text: "Oyuncuların kartlarını göremezsiniz; sesli sohbete katılabilirsiniz." })
+      ]));
+    }
     rowsCards.forEach(function (rc) {
       var row = el("div", { cls: "row" });
       rc.forEach(function (c) {
@@ -472,9 +498,9 @@
     });
   }
 
-  var overlayMode = null;
-  function closeOverlay() { overlayMode = null; $("overlay").classList.add("hidden"); if (lastView && lastView.phase !== "lobby") renderOverlay(lastView); }
-  function openOverlay(mode) { overlayMode = mode; if (lastView) renderOverlay(lastView); else if (mode === "exit") exitTable(); }
+  var overlayMode = null, shownMode = null;
+  function closeOverlay() { overlayMode = null; shownMode = null; $("overlay").classList.add("hidden"); if (lastView && lastView.phase !== "lobby") renderOverlay(lastView, true); }
+  function openOverlay(mode) { overlayMode = mode; if (lastView) renderOverlay(lastView, true); else if (mode === "exit") exitTable(); }
 
   function scoreTable(v) {
     var head = el("tr", {}, [el("th", { text: "#" }), el("th", { text: "Oyun" })].concat(v.players.map(function (p) { return el("th", { text: p ? p.name : "-" }); })));
@@ -485,13 +511,18 @@
     return el("table", { cls: "scores" }, [head].concat(rows).concat([total]));
   }
 
-  function renderOverlay(v) {
+  function renderOverlay(v, force) {
+    // a menu the player opened is not redrawn by every move at the table (it would swallow taps)
+    if (!force && overlayMode && overlayMode === shownMode) return;
+    shownMode = overlayMode;
     var ov = $("overlay"), panel = clear($("overlay-panel"));
     var choosing = v.phase === "play" && v.available && v.available.length;
     var mode = overlayMode || (choosing ? "choose" : (v.phase === "handEnd" ? "handEnd" : v.phase === "over" ? "over" : null));
     if (!mode) { ov.classList.add("hidden"); return; }
     ov.classList.remove("hidden");
     ov.style.alignItems = mode === "choose" ? "flex-start" : "center";
+    // while choosing, the table controls (⚙, mic) stay usable
+    ov.classList.toggle("pass", mode === "choose");
     var closeBtn = overlayMode ? el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay }) : null;
 
     if (mode === "choose") {
@@ -534,7 +565,7 @@
       panel.appendChild(el("h2", {}, ["El bitti: ", gameLabelEl(last && last.game)]));
       panel.appendChild(el("div", { cls: "handsum" }, [].concat.apply([], [0, 1, 2, 3].map(function (s) {
         var x = last ? last.scores[s] : 0;
-        return [el("span", { text: nameOf(v, s) + (s === v.you ? " (siz)" : "") }), el("b", { cls: x < 0 ? "neg" : x > 0 ? "pos" : "", text: fmt(x) + "  (toplam " + fmt(v.totals[s]) + ")" })];
+        return [el("span", { text: nameOf(v, s) + (s === v.you && !v.spectator ? " (siz)" : "") }), el("b", { cls: x < 0 ? "neg" : x > 0 ? "pos" : "", text: fmt(x) + "  (toplam " + fmt(v.totals[s]) + ")" })];
       }))));
       var secs = Math.max(0, Math.round((v.nextAt - v.now) / 1000));
       panel.appendChild(el("p", { cls: "muted", text: "Sonraki el birkaç saniye içinde başlıyor (" + secs + " sn)." }));
@@ -628,9 +659,11 @@
     if (lastView) renderVoiceBar(lastView);
   }
 
+  function myKey(v) { return v && v.me !== undefined ? v.me : v && v.you; }
   function tableVoiceIds(v) {
-    var ids = {};
-    (v && v.players || []).forEach(function (p, s) { if (p && p.voice && s !== v.you) ids[p.voice] = s; });
+    var ids = {}, me = myKey(v);
+    (v && v.players || []).forEach(function (p, s) { if (p && p.voice && s !== me) ids[p.voice] = s; });
+    (v && v.guests || []).forEach(function (g) { if (g.voice && g.key !== me) ids[g.voice] = g.key; });
     return ids;
   }
 
@@ -662,7 +695,7 @@
     if (!voice.on || !myPeer || !voice.stream) { Object.keys(voice.calls).forEach(endCall); return; }
     Object.keys(voice.calls).forEach(function (id) { if (want[id] === undefined) endCall(id); });
     Object.keys(want).forEach(function (id) {
-      if (!voice.calls[id] && v.you < want[id]) {
+      if (!voice.calls[id] && myKey(v) < want[id]) {
         try { var call = myPeer.call(id, voice.stream); if (call) setupCall(call, id); } catch (e) { }
       }
     });
@@ -700,9 +733,9 @@
     Object.keys(voice.meters).forEach(function (id) {
       var m = voice.meters[id]; m.an.getByteTimeDomainData(m.buf);
       var peak = 0; for (var i = 0; i < m.buf.length; i++) peak = Math.max(peak, Math.abs(m.buf[i] - 128));
-      if (peak > 14) speaking[id === "me" ? v.you : tableVoiceIds(v)[id]] = true;
+      if (peak > 14) speaking[id === "me" ? myKey(v) : tableVoiceIds(v)[id]] = true;
     });
-    if (voice.muted) delete speaking[v.you];
+    if (voice.muted) delete speaking[myKey(v)];
     for (var s = 0; s < 4; s++) { var node = $("plate-" + relPos(v, s)); if (node) node.classList.toggle("speaking", !!speaking[s]); }
   }, 150);
 
@@ -769,9 +802,15 @@
   });
   $("btn-join").addEventListener("click", function () {
     if (!needName()) return;
-    $("btn-join").disabled = true;
+    $("btn-join").disabled = true; $("btn-watch").disabled = true;
     $("start-status").textContent = "Masaya bağlanılıyor…";
-    startClient();
+    startClient(false);
+  });
+  $("btn-watch").addEventListener("click", function () {
+    if (!needName()) return;
+    $("btn-join").disabled = true; $("btn-watch").disabled = true;
+    $("start-status").textContent = "Masaya misafir olarak bağlanılıyor…";
+    startClient(true);
   });
   $("btn-start").addEventListener("click", hostStart);
   $("btn-copy").addEventListener("click", function () {
