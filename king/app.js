@@ -1128,6 +1128,7 @@
     dancerDone[key] = true;
     if ((v.trick || []).length || v.trickNo) return;
     var d = $("dancer");
+    $("dancer-who").textContent = v.chooser === v.you && !v.spectator ? "Seçen: Siz" : "Seçen: " + nameOf(v, v.chooser);
     d.classList.remove("hidden");
     clearTimeout(d._t);
     d._t = setTimeout(function () { d.classList.add("hidden"); }, 2000);

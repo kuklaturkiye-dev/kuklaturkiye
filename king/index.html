@@ -225,6 +225,7 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
 .dz-armR{transform-origin:0% 100%;animation:dzArmR .5s ease-in-out infinite alternate}
 .dz-head{transform-origin:50% 100%;animation:dzHead .5s ease-in-out infinite alternate}
 .dz-veil{transform-origin:50% 100%;animation:dzVeil .5s ease-in-out infinite alternate}
+.dz-who{font-family:Georgia,serif;font-size:clamp(20px,5.6vw,30px);color:#FFF4E0;text-shadow:0 2px 6px rgba(0,0,0,.7);margin-top:6px;z-index:2;text-align:center;padding:0 16px}
 .dz-heart{position:absolute;bottom:-40px;font-size:clamp(26px,7vw,40px);color:#FF5C8A;animation:dzHeart 1.6s linear infinite;text-shadow:0 2px 6px rgba(0,0,0,.4)}
 @keyframes dzSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @keyframes dzHips{from{transform:translateX(-9px) rotate(-6deg)}to{transform:translateX(9px) rotate(6deg)}}
@@ -332,13 +333,13 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
       <path d="M50 300 Q110 316 170 300" stroke="#F2C94C" stroke-width="5" fill="none"/></g>
     </g>
   </g>
-</svg></div>
+</svg><div class="dz-who" id="dancer-who"></div></div>
 <div id="treats" class="treats hidden"></div>
 <div id="toast" class="toast hidden"></div>
 <div id="audios" style="display:none"></div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="engine.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>
