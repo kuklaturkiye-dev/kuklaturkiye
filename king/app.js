@@ -583,7 +583,7 @@
         "Cezalar: El Almaz (her el −50), Kupa Almaz (her kupa −30), Erkek Almaz (her papaz ve vale −60), Kız Almaz (her kız −100), Rıfkı (kupa papazı −320), Son İki (son iki elin her biri −180).",
         "Koz: Aldığınız her el +50. Koz açılmadan koz ile başlanamaz.",
         "Yerdeki renkten kartınız varsa onu atmak zorundasınız.",
-        "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da kupa açılmadan kupa ile başlanamaz.",
+        "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
         "Cezalı kartların hepsi çıkınca el erken biter."
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });

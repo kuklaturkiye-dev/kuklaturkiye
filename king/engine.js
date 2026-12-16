@@ -163,7 +163,13 @@
       return hand.slice();
     }
     var pen = hand.filter(function (c) { return isPenaltyCard(type, c); });
-    return pen.length ? pen : hand.slice();
+    if (pen.length) return pen;
+    // Rıfkı: with no K♥ in hand, a player void in the led suit must still discard a heart
+    if (type === "rifki") {
+      var hearts = hand.filter(function (c) { return suit(c) === "H"; });
+      if (hearts.length) return hearts;
+    }
+    return hand.slice();
   }
 
   function trickWinner(trick, game) {
