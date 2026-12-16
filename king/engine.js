@@ -95,7 +95,17 @@
     return out;
   }
 
-  function chooseGame(g, seat, game) {
+  /* House rule for Rıfkı: if a player's only heart is the ace or the king, the cards are dealt again
+     and the game is chosen anew. */
+  function rifkiBadSeat(hands) {
+    for (var i = 0; i < 4; i++) {
+      var hearts = hands[i].filter(function (c) { return suit(c) === "H"; });
+      if (hearts.length === 1 && (hearts[0] === "H13" || hearts[0] === "H14")) return { seat: i, card: hearts[0] };
+    }
+    return null;
+  }
+
+  function chooseGame(g, seat, game, rnd) {
     var h = g.hand;
     if (!h || h.game) throw new Error("Şu an oyun seçilmiyor.");
     if (seat !== h.chooser) throw new Error("Oyunu seçme sırası sizde değil.");
@@ -104,6 +114,18 @@
     h.game = game.type === "koz" ? { type: "koz", trump: game.trump } : { type: game.type };
     if (game.type === "koz") g.quotas[seat].koz -= 1;
     else { g.quotas[seat].ceza -= 1; g.cezaCount[game.type] += 1; }
+    if (game.type === "rifki") {
+      // a lone A♥ or K♥: the choice is cancelled (the chooser keeps the right), the cards are dealt
+      // again, and the same player chooses a game anew
+      var bad = rifkiBadSeat(h.hands);
+      if (bad) {
+        h.game = null;
+        g.quotas[seat].ceza += 1; g.cezaCount.rifki -= 1;
+        h.redeal = { count: (h.redeal ? h.redeal.count : 0) + 1, seat: bad.seat, card: bad.card };
+        var deck = shuffle(newDeck(), rnd);
+        h.hands = [0, 1, 2, 3].map(function (i) { return sortHand(deck.slice(i * 13, i * 13 + 13)); });
+      }
+    }
     return g;
   }
 
@@ -317,7 +339,7 @@
     HANDS_TOTAL: HANDS_TOTAL, NO_KOZ_HANDS: NO_KOZ_HANDS, suit: suit, rank: rank, rankLabel: rankLabel, newDeck: newDeck, shuffle: shuffle,
     newGame: newGame, startHand: startHand, availableGames: availableGames, chooseGame: chooseGame,
     legalCards: legalCards, playCard: playCard, collectTrick: collectTrick, trickWinner: trickWinner,
-    isPenaltyCard: isPenaltyCard, scoreHand: scoreHand, gameLabel: gameLabel, botPlay: botPlay, botChoose: botChoose
+    isPenaltyCard: isPenaltyCard, rifkiBadSeat: rifkiBadSeat, scoreHand: scoreHand, gameLabel: gameLabel, botPlay: botPlay, botChoose: botChoose
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.KingEngine = api;

@@ -301,6 +301,7 @@
       v.legal = host.phase === "play" && !spectator ? K.legalCards(g, seat) : [];
       v.available = host.phase === "play" && !spectator && !h.game && h.chooser === seat ? K.availableGames(g, seat) : [];
       v.handScores = h.scores;
+      v.redeal = h.redeal || null;
     }
     return v;
   }
@@ -394,6 +395,7 @@
     renderOverlay(v);
     maybeSplash(v);
     maybeTreat(v);
+    maybeRedealNote(v);
     syncCalls(v);
     renderVoiceBar(v);
   }
@@ -644,6 +646,7 @@
         "Yerdeki renkten kartınız varsa onu atmak zorundasınız.",
         "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
+        "Rıfkı seçildiğinde bir oyuncunun elindeki tek kupa as ya da kupa papazsa kartlar yeniden dağıtılır ve oyun yeniden seçilir; Rıfkı hakkı harcanmış sayılmaz.",
         "Cezalı kartların hepsi çıkınca el erken biter."
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });
       panel.appendChild(closeBtn);
@@ -921,6 +924,16 @@
     d.classList.remove("hidden");
     clearTimeout(d._t);
     d._t = setTimeout(function () { d.classList.add("hidden"); }, 2000);
+  }
+
+  var redealSeen = {};
+  function maybeRedealNote(v) {
+    if (!v.redeal) return;
+    var key = v.code + ":" + v.handIndex + ":" + v.redeal.count;
+    if (redealSeen[key]) return;
+    redealSeen[key] = true;
+    var who = v.redeal.seat === v.you && !v.spectator ? "Sizin" : nameOf(v, v.redeal.seat) + " adlı oyuncunun";
+    toast(who + " elinde tek " + (v.redeal.card === "H14" ? "kupa as" : "kupa papaz") + " vardı. Kartlar yeniden dağıtıldı, " + (v.chooser === v.you && !v.spectator ? "oyunu yeniden seçin." : nameOf(v, v.chooser) + " oyunu yeniden seçiyor."));
   }
 
   /* ---------------- LEAVE THE TABLE ---------------- */
