@@ -475,6 +475,7 @@
     renderTable(v);
     renderOverlay(v);
     maybeSplash(v);
+    try { maybeDoing(v); } catch (e) { }
     maybeTreat(v);
     maybeRedealNote(v);
     syncCalls(v);
@@ -963,6 +964,49 @@
   /* ---------------- "El Almaz" photo: shown to everyone for 3 seconds when that game is chosen ---------------- */
   var splashDone = {};
   var SPLASH = { el: { title: "EL ALMAZ", label: "El Almaz", img: "el-almaz.jpg" }, kiz: { title: "KIZ ALMAZ", label: "Kız Almaz", img: "kiz-almaz.jpg" } };
+  /* ---------------- Rıfkı goes to someone: a springy "dooooing" ---------------- */
+  var sfx = { ctx: null };
+  function sfxCtx() {
+    try { sfx.ctx = sfx.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (sfx.ctx.state === "suspended") sfx.ctx.resume(); } catch (e) { }
+    return sfx.ctx;
+  }
+  // browsers only allow sound after a tap, so the audio is unlocked on the first touch
+  document.addEventListener("pointerdown", function () { sfxCtx(); }, { passive: true });
+  function playDoing() {
+    var c = sfxCtx(); if (!c) return;
+    var t = c.currentTime, dur = 1.5;
+    var out = c.createGain(); out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+    out.gain.exponentialRampToValueAtTime(0.18, t + 0.5);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    out.connect(c.destination);
+    // the spring: a low twang whose pitch rises and wobbles, the wobble dying away
+    var lfo = c.createOscillator(), lfoGain = c.createGain();
+    lfo.frequency.setValueAtTime(14, t); lfo.frequency.linearRampToValueAtTime(7, t + dur);
+    lfoGain.gain.setValueAtTime(45, t); lfoGain.gain.exponentialRampToValueAtTime(2, t + dur);
+    lfo.connect(lfoGain);
+    [["triangle", 1, 0.9], ["sine", 2, 0.35]].forEach(function (o) {
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = o[0];
+      osc.frequency.setValueAtTime(90 * o[1], t);
+      osc.frequency.exponentialRampToValueAtTime(260 * o[1], t + 0.35);
+      osc.frequency.exponentialRampToValueAtTime(200 * o[1], t + dur);
+      lfoGain.connect(osc.frequency);
+      g.gain.value = o[2]; osc.connect(g); g.connect(out);
+      osc.start(t); osc.stop(t + dur + 0.05);
+    });
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+  }
+  var doingDone = {};
+  function maybeDoing(v) {
+    if (!v.game || v.game.type !== "rifki" || !v.trick || v.trick.length !== 4) return;
+    if (!v.trick.some(function (p) { return p.card === "H13"; })) return;
+    var key = v.code + ":" + v.handIndex + ":" + v.trickNo;
+    if (doingDone[key]) return;
+    doingDone[key] = true;
+    playDoing();
+  }
+
   function maybeSplash(v) {
     if (v.game && v.game.type === "kupa" && v.phase === "play") return maybeDancer(v);
     var st = v.game && SPLASH[v.game.type];
