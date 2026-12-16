@@ -184,6 +184,7 @@
       if (gst && gst.conn === conn) {
         if (m.t === "voice") { gst.voice = m.peerId ? String(m.peerId).slice(0, 80) : null; gst.muted = !!m.muted; hostChanged(); }
         if (m.t === "sit") hostSeatGuest(cpid, +m.seat);
+        if (m.t === "watch") { var ws = +m.seat; gst.watch = ws >= 0 && ws <= 3 ? ws : -1; gst.conn.send(buildView(0, gst.key, gst.watch)); }
         if (m.t === "treat" && (!host.treat || Date.now() - host.treat.t > 30000)) { hostTreat(gst.name); hostChanged(); }
         return;
       }
@@ -260,7 +261,7 @@
       var p = host.players[i];
       if (p && !p.bot && host.conns[p.pid]) host.conns[p.pid].send(buildView(i));
     }
-    Object.keys(host.guests).forEach(function (k) { var gs = host.guests[k]; gs.conn.send(buildView(0, gs.key)); });
+    Object.keys(host.guests).forEach(function (k) { var gs = host.guests[k]; gs.conn.send(buildView(0, gs.key, gs.watch)); });
     render(buildView(0));
   }
 
@@ -276,11 +277,13 @@
     return "";
   }
 
-  function buildView(seat, guestKey) {
+  function buildView(seat, guestKey, watch) {
     var g = host.g, h = g && g.hand, spectator = guestKey !== undefined;
+    if (!(watch >= 0 && watch <= 3)) watch = -1;
+    if (spectator && watch >= 0) seat = watch;   // the guest sits "behind" the player they watch
     var v = {
       t: "state", phase: host.phase, code: code, you: seat, isHost: seat === 0 && !spectator,
-      spectator: spectator, me: spectator ? guestKey : seat,
+      spectator: spectator, watch: spectator ? watch : -1, me: spectator ? guestKey : seat,
       treat: host.treat && Date.now() - host.treat.t < 12000 ? { id: host.treat.id, name: host.treat.name } : null,
       guests: Object.keys(host.guests).map(function (k) { var x = host.guests[k]; return { key: x.key, name: x.name, voice: x.voice, muted: x.muted }; }),
       players: host.players.map(function (p) { return p && { name: p.name, bot: !!p.bot, connected: p.bot || !!p.connected, voice: p.voice || null, muted: !!p.muted }; }),
@@ -292,7 +295,7 @@
     }
     if (h) {
       v.chooser = h.chooser; v.game = h.game; v.trick = h.trick; v.turn = h.turn; v.trickNo = h.trickNo;
-      v.hand = spectator ? [] : h.hands[seat]; v.counts = h.hands.map(function (x) { return x.length; });
+      v.hand = spectator && watch < 0 ? [] : h.hands[seat]; v.counts = h.hands.map(function (x) { return x.length; });
       v.summary = [0, 1, 2, 3].map(function (s) { return penaltySummary(h, s); });
       v.penCards = [0, 1, 2, 3].map(function (s) {
         if (!h.game || ["kupa", "erkek", "kiz", "rifki"].indexOf(h.game.type) < 0) return [];
@@ -460,6 +463,7 @@
     if (sum) info.appendChild(el("div", { cls: "cnt", text: sum }));
     var chips = penChips(v, s); if (chips) info.appendChild(chips);
     if (isTurn && pos === "b") info.appendChild(el("div", { cls: "arrow" }));
+    if (v.spectator && v.phase !== "lobby" && v.players[s]) info.appendChild(el("button", { cls: v.watch === s ? "btn2" : "btn", style: "padding:7px 12px;font-size:13px;margin:2px", text: v.watch === s ? "Eli gizle" : "👁 Elini gör", onclick: function () { send({ t: "watch", seat: v.watch === s ? -1 : s }); } }));
     if (v.spectator && v.free && v.free[s]) info.appendChild(el("button", { cls: "btn", style: "padding:7px 12px;font-size:13px", text: "Buraya otur", onclick: function () { send({ t: "sit", seat: s }); } }));
     if (v.isHost && !p.connected && !p.bot && v.phase !== "lobby") info.appendChild(el("button", { cls: "btn2", style: "padding:5px 10px;font-size:12px;background:rgba(0,0,0,.4)", text: "Yerine bot oynasın", onclick: function () { hostBotFor(s); } }));
   }
@@ -509,10 +513,15 @@
     var legal = v.legal || [];
     var cards = v.hand || [];
     var rowsCards = layout.rows === 2 ? [cards.slice(0, layout.perRow), cards.slice(layout.perRow)] : [cards];
-    if (v.spectator) {
+    if (v.spectator && v.watch >= 0) {
+      hand.appendChild(el("div", { style: "color:#FFF4E0;text-align:center;font-size:14px;margin:2px 0 4px;text-shadow:0 1px 2px rgba(0,0,0,.6)" }, [
+        el("b", { text: "👁 " + nameOf(v, v.watch) + " adlı oyuncunun elini izliyorsunuz" }), " ",
+        el("button", { cls: "btn2", style: "padding:4px 10px;font-size:12px", text: "Gizle", onclick: function () { send({ t: "watch", seat: -1 }); } })
+      ]));
+    } else if (v.spectator) {
       hand.appendChild(el("div", { style: "margin-top:24px;color:#FFF4E0;text-align:center;font-size:17px;text-shadow:0 1px 2px rgba(0,0,0,.6)" }, [
         el("b", { text: "Yancı olarak izliyorsunuz" }), el("br"),
-        el("span", { style: "font-size:14px", text: "Kartları göremezsiniz. Bir oyuncu kalkarsa ya da bot oynuyorsa \"Buraya otur\" ile yerine geçebilirsiniz." })
+        el("span", { style: "font-size:14px", text: "Bir oyuncunun yanındaki \"👁 Elini gör\" ile yalnızca onun kartlarını görebilirsiniz. Bir oyuncu kalkarsa ya da bot oynuyorsa \"Buraya otur\" ile yerine geçebilirsiniz." })
       ]));
     }
     rowsCards.forEach(function (rc) {
@@ -647,6 +656,7 @@
         "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
         "Rıfkı seçildiğinde bir oyuncunun elindeki tek kupa as ya da kupa papazsa kartlar yeniden dağıtılır ve oyun yeniden seçilir; Rıfkı hakkı harcanmış sayılmaz.",
+        "Yancılar oyun oynamaz; istedikleri bir oyuncunun yanındaki \"Elini gör\" ile aynı anda yalnızca o oyuncunun kartlarını görebilirler.",
         "Cezalı kartların hepsi çıkınca el erken biter."
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });
       panel.appendChild(closeBtn);
