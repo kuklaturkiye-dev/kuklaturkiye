@@ -963,7 +963,7 @@
 
   /* ---------------- "El Almaz" photo: shown to everyone for 3 seconds when that game is chosen ---------------- */
   var splashDone = {};
-  var SPLASH = { el: { title: "EL ALMAZ", label: "El Almaz", img: "el-almaz.jpg" }, kiz: { title: "KIZ ALMAZ", label: "Kız Almaz", img: "kiz-almaz.jpg" } };
+  var SPLASH = { el: { title: "EL ALMAZ", label: "El Almaz", img: "el-almaz.jpg" }, kiz: { title: "KIZ ALMAZ", label: "Kız Almaz", img: "kiz-almaz.jpg" }, erkek: { title: "ERKEK ALMAZ", label: "Erkek Almaz", img: "erkek-almaz.jpg" } };
   /* ---------------- Rıfkı goes to someone: a springy "dooooing" ---------------- */
   var sfx = { ctx: null };
   function sfxCtx() {
