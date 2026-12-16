@@ -182,6 +182,7 @@
       var gst = host.guests[cpid];
       if (gst && gst.conn === conn) {
         if (m.t === "voice") { gst.voice = m.peerId ? String(m.peerId).slice(0, 80) : null; gst.muted = !!m.muted; hostChanged(); }
+        if (m.t === "sit") hostSeatGuest(cpid, +m.seat);
         return;
       }
       var s = seatOf(cpid);
@@ -280,6 +281,7 @@
       spectator: spectator, me: spectator ? guestKey : seat,
       guests: Object.keys(host.guests).map(function (k) { var x = host.guests[k]; return { key: x.key, name: x.name, voice: x.voice, muted: x.muted }; }),
       players: host.players.map(function (p) { return p && { name: p.name, bot: !!p.bot, connected: p.bot || !!p.connected, voice: p.voice || null, muted: !!p.muted }; }),
+      free: [0, 1, 2, 3].map(function (i) { return seatFree(i); }),
       nextAt: host.nextAt, now: Date.now()
     };
     if (g) {
@@ -310,6 +312,22 @@
     var p = host.players[seat]; if (!p || seat === 0) return;
     if (host.conns[p.pid]) { host.conns[p.pid].send({ t: "err", fatal: true, msg: "Masadan çıkarıldınız." }); host.conns[p.pid].close(); delete host.conns[p.pid]; }
     host.players[seat] = null; hostChanged();
+  }
+  function seatFree(i) {
+    var p = host.players[i];
+    if (i === 0) return false;
+    if (!p) return true;                  // empty seat (lobby)
+    return !!p.bot || !p.connected;       // a bot, or a player who left the table
+  }
+  function hostSeatGuest(gpid, seat) {
+    var gs = host.guests[gpid];
+    if (!gs || !(seat >= 1 && seat <= 3) || !seatFree(seat)) { if (gs) gs.conn.send({ t: "err", msg: "Bu koltuk artık boş değil." }); return; }
+    var old = host.players[seat];
+    if (old && !old.bot && host.conns[old.pid]) { host.conns[old.pid].close(); delete host.conns[old.pid]; }
+    host.players[seat] = { pid: gpid, name: gs.name, bot: false, connected: true, voice: gs.voice, muted: gs.muted };
+    host.conns[gpid] = gs.conn;
+    delete host.guests[gpid];
+    hostChanged();
   }
   function hostBotFor(seat) {
     var p = host.players[seat]; if (!p || seat === 0) return;
@@ -388,16 +406,17 @@
         if (v.isHost && i !== 0) kids.push(el("button", { cls: "btn2", style: "padding:6px 10px;font-size:12px", text: "Çıkar", onclick: function () { hostRemove(i); } }));
       } else {
         kids.push(el("small", { text: "Boş koltuk" }));
+        if (v.spectator) kids.push(el("button", { cls: "btn", style: "padding:6px 10px;font-size:12px", text: "Otur", onclick: function () { send({ t: "sit", seat: i }); } }));
         if (v.isHost) kids.push(el("button", { cls: "btn2", style: "padding:6px 10px;font-size:12px", text: "Bot ekle", onclick: function () { hostAddBot(i); } }));
       }
       seats.appendChild(el("div", { cls: "seat" + (p ? " filled" : "") }, kids));
     });
-    if ((v.guests || []).length) seats.appendChild(el("div", { cls: "seat filled", style: "grid-column:1 / -1" }, [el("span", {}, ["Misafirler: " + v.guests.map(function (x) { return x.name; }).join(", "), el("br"), el("small", { text: "İzleyici" })])]));
+    if ((v.guests || []).length) seats.appendChild(el("div", { cls: "seat filled", style: "grid-column:1 / -1" }, [el("span", {}, ["Yancılar: " + v.guests.map(function (x) { return x.name; }).join(", "), el("br"), el("small", { text: "İzliyor" })])]));
     var full = v.players.every(function (p) { return p; });
     $("btn-start").classList.toggle("hidden", !v.isHost);
     $("btn-start").disabled = !full;
     if (v.isHost) { if (host.net === "ok") $("lobby-note").textContent = noteText(); }
-    else if (v.spectator) $("lobby-note").textContent = "Misafir olarak katıldınız. Oyun başlayınca masayı izleyebilirsiniz.";
+    else if (v.spectator) $("lobby-note").textContent = "Yancı olarak katıldınız. Masayı izleyebilir, boşalan bir koltuğa oturabilirsiniz.";
     else $("lobby-note").textContent = full ? "Masa dolu. Kurucu oyunu başlatınca oyun açılacak." : "Diğer oyuncular bekleniyor…";
   }
 
@@ -432,6 +451,7 @@
     if (sum) info.appendChild(el("div", { cls: "cnt", text: sum }));
     var chips = penChips(v, s); if (chips) info.appendChild(chips);
     if (isTurn && pos === "b") info.appendChild(el("div", { cls: "arrow" }));
+    if (v.spectator && v.free && v.free[s]) info.appendChild(el("button", { cls: "btn", style: "padding:7px 12px;font-size:13px", text: "Buraya otur", onclick: function () { send({ t: "sit", seat: s }); } }));
     if (v.isHost && !p.connected && !p.bot && v.phase !== "lobby") info.appendChild(el("button", { cls: "btn2", style: "padding:5px 10px;font-size:12px;background:rgba(0,0,0,.4)", text: "Yerine bot oynasın", onclick: function () { hostBotFor(s); } }));
   }
 
@@ -458,7 +478,7 @@
   function renderTable(v) {
     var layout = sizeTable(v);
     var gl = (v.guests || []).length;
-    $("hand-no").textContent = "El " + (v.handIndex + 1) + "/" + K.HANDS_TOTAL + (gl ? " · " + gl + " misafir" : "");
+    $("hand-no").textContent = "El " + (v.handIndex + 1) + "/" + K.HANDS_TOTAL + (gl ? " · " + gl + " yancı" : "");
     var gn = clear($("game-name"));
     gn.appendChild(v.game ? gameLabelEl(v.game) : el("span", { text: "Oyun seçiliyor" }));
     for (var s = 0; s < 4; s++) plateFill(v, s);
@@ -482,8 +502,8 @@
     var rowsCards = layout.rows === 2 ? [cards.slice(0, layout.perRow), cards.slice(layout.perRow)] : [cards];
     if (v.spectator) {
       hand.appendChild(el("div", { style: "margin-top:24px;color:#FFF4E0;text-align:center;font-size:17px;text-shadow:0 1px 2px rgba(0,0,0,.6)" }, [
-        el("b", { text: "Misafir olarak izliyorsunuz" }), el("br"),
-        el("span", { style: "font-size:14px", text: "Oyuncuların kartlarını göremezsiniz; sesli sohbete katılabilirsiniz." })
+        el("b", { text: "Yancı olarak izliyorsunuz" }), el("br"),
+        el("span", { style: "font-size:14px", text: "Kartları göremezsiniz. Bir oyuncu kalkarsa ya da bot oynuyorsa \"Buraya otur\" ile yerine geçebilirsiniz." })
       ]));
     }
     rowsCards.forEach(function (rc) {
@@ -625,15 +645,32 @@
 
   /* ---------------- VOICE CHAT (WebRTC audio, every player calls every other) ---------------- */
   var myPeer = null;
-  var voice = { on: false, stream: null, muted: false, calls: {}, pending: {}, audio: {}, meters: {}, ctx: null };
+  var voice = { on: false, stream: null, muted: false, calls: {}, pending: {}, audio: {}, meters: {}, ctx: null, missing: {}, wake: null };
+  // re-check the calls regularly so dropped links come back without anyone pressing anything
+  setInterval(function () { if (voice.on && lastView && lastView.phase !== "lobby") syncCalls(lastView); }, 3000);
+  // keep the phone screen awake while talking: a locked screen cuts the microphone
+  function keepAwake(on) {
+    try {
+      if (on && navigator.wakeLock && !voice.wake) navigator.wakeLock.request("screen").then(function (w) { voice.wake = w; w.addEventListener("release", function () { voice.wake = null; }); }).catch(function () { });
+      if (!on && voice.wake) { voice.wake.release(); voice.wake = null; }
+    } catch (e) { }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && voice.on) {
+      keepAwake(true);
+      try { voice.ctx && voice.ctx.resume && voice.ctx.resume(); } catch (e) { }
+      Object.keys(voice.audio).forEach(function (k) { var p = voice.audio[k].play(); if (p && p.catch) p.catch(function () { }); });
+      if (lastView) syncCalls(lastView);
+    }
+  });
   var voiceSupported = !LOCAL && window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
   function voiceAnnounce() { send({ t: "voice", peerId: voice.on && myPeer ? myPeer.id : null, muted: voice.muted }); }
 
   function voiceJoin() {
     if (!voiceSupported) { toast(window.isSecureContext ? "Bu tarayıcı sesli sohbeti desteklemiyor." : "Sesli sohbet için sayfayı https:// ile açın."); return; }
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }).then(function (stream) {
-      voice.stream = stream; voice.on = true; voice.muted = false;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false }).then(function (stream) {
+      voice.stream = stream; voice.on = true; voice.muted = false; keepAwake(true);
       try { voice.ctx = voice.ctx || new (window.AudioContext || window.webkitAudioContext)(); voice.ctx.resume && voice.ctx.resume(); } catch (e) { }
       meter("me", stream);
       voiceAnnounce();
@@ -647,7 +684,7 @@
     Object.keys(voice.pending).forEach(function (k) { try { voice.pending[k].close(); } catch (e) { } });
     voice.pending = {};
     if (voice.stream) voice.stream.getTracks().forEach(function (t) { t.stop(); });
-    voice.stream = null; voice.on = false; delete voice.meters.me;
+    voice.stream = null; voice.on = false; delete voice.meters.me; keepAwake(false);
     voiceAnnounce();
     if (lastView) render(lastView);
   }
@@ -667,11 +704,48 @@
     return ids;
   }
 
+  // Opus tuned for speech over weak mobile links: in-band FEC hides lost packets, mono, modest bitrate
+  function sdpTransform(sdp) {
+    var m = sdp.match(/a=rtpmap:(\d+) opus\/48000[^\r\n]*/i);
+    if (!m) return sdp;
+    var pt = m[1], extra = "useinbandfec=1;stereo=0;sprop-stereo=0;maxaveragebitrate=32000";
+    var re = new RegExp("a=fmtp:" + pt + " ([^\r\n]*)");
+    if (re.test(sdp)) return sdp.replace(re, function (all, params) {
+      var kept = params.split(";").filter(function (p) { return !/^(useinbandfec|stereo|sprop-stereo|maxaveragebitrate)=/.test(p.trim()); });
+      return "a=fmtp:" + pt + " " + kept.concat([extra]).join(";");
+    });
+    return sdp.replace(m[0], m[0] + "\r\na=fmtp:" + pt + " " + extra);
+  }
+  var CALL_OPTS = { sdpTransform: sdpTransform };
+
+  // a slightly larger jitter buffer trades ~0.1 s of delay for audio that does not stutter
+  function smoothReceivers(call) {
+    try {
+      call.peerConnection.getReceivers().forEach(function (r) {
+        if (!r.track || r.track.kind !== "audio") return;
+        try { r.jitterBufferTarget = 160; } catch (e) { }
+        try { r.playoutDelayHint = 0.16; } catch (e) { }
+      });
+    } catch (e) { }
+  }
+
   function setupCall(call, remoteId) {
     voice.calls[remoteId] = call;
-    call.on("stream", function (rs) { attachAudio(remoteId, rs); });
+    call.on("stream", function (rs) { smoothReceivers(call); attachAudio(remoteId, rs); });
     var gone = function () { if (voice.calls[remoteId] === call) { delete voice.calls[remoteId]; removeAudio(remoteId); } };
     call.on("close", gone); call.on("error", gone);
+    // heal broken links: a failed connection is dropped and dialled again by syncCalls
+    var watch = function () {
+      var pc = call.peerConnection; if (!pc) return;
+      pc.addEventListener("iceconnectionstatechange", function () {
+        var st = pc.iceConnectionState;
+        if (st === "failed") { try { call.close(); } catch (e) { } gone(); }
+        else if (st === "disconnected") {
+          setTimeout(function () { if (pc.iceConnectionState === "disconnected") { try { call.close(); } catch (e) { } gone(); } }, 5000);
+        }
+      });
+    };
+    if (call.peerConnection) watch(); else setTimeout(watch, 0);
   }
 
   function onIncomingCall(call) {
@@ -683,7 +757,7 @@
       return;
     }
     if (voice.calls[call.peer]) { try { voice.calls[call.peer].close(); } catch (e) { } }
-    call.answer(voice.stream);
+    call.answer(voice.stream, CALL_OPTS);
     setupCall(call, call.peer);
   }
 
@@ -693,10 +767,15 @@
       if (want[id] !== undefined && voice.on) { var c = voice.pending[id]; delete voice.pending[id]; onIncomingCall(c); }
     });
     if (!voice.on || !myPeer || !voice.stream) { Object.keys(voice.calls).forEach(endCall); return; }
-    Object.keys(voice.calls).forEach(function (id) { if (want[id] === undefined) endCall(id); });
+    var now = Date.now();
+    Object.keys(voice.calls).forEach(function (id) {
+      if (want[id] !== undefined) { delete voice.missing[id]; return; }
+      voice.missing[id] = voice.missing[id] || now;
+      if (now - voice.missing[id] > 3000) { delete voice.missing[id]; endCall(id); }
+    });
     Object.keys(want).forEach(function (id) {
       if (!voice.calls[id] && myKey(v) < want[id]) {
-        try { var call = myPeer.call(id, voice.stream); if (call) setupCall(call, id); } catch (e) { }
+        try { var call = myPeer.call(id, voice.stream, CALL_OPTS); if (call) setupCall(call, id); } catch (e) { }
       }
     });
   }
@@ -809,7 +888,7 @@
   $("btn-watch").addEventListener("click", function () {
     if (!needName()) return;
     $("btn-join").disabled = true; $("btn-watch").disabled = true;
-    $("start-status").textContent = "Masaya misafir olarak bağlanılıyor…";
+    $("start-status").textContent = "Masaya yancı olarak bağlanılıyor…";
     startClient(true);
   });
   $("btn-start").addEventListener("click", hostStart);
