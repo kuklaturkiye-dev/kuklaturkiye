@@ -387,6 +387,7 @@
     show("game");
     renderTable(v);
     renderOverlay(v);
+    maybeSplash(v);
     syncCalls(v);
     renderVoiceBar(v);
   }
@@ -827,6 +828,20 @@
   }
 
 
+  /* ---------------- "El Almaz" photo: shown to everyone for 3 seconds when that game is chosen ---------------- */
+  var splashDone = {};
+  function maybeSplash(v) {
+    if (!v.game || v.game.type !== "el" || v.phase !== "play") return;
+    var key = v.code + ":" + v.handIndex;
+    if (splashDone[key]) return;
+    splashDone[key] = true;
+    if ((v.trick || []).length || v.trickNo) return; // joined mid-hand: no splash
+    var s = $("splash");
+    s.classList.remove("hidden");
+    clearTimeout(s._t);
+    s._t = setTimeout(function () { s.classList.add("hidden"); }, 3000);
+  }
+
   /* ---------------- LEAVE THE TABLE ---------------- */
   function exitTable() {
     try { if (voice.on) voiceLeave(); } catch (e) { }
@@ -901,6 +916,7 @@
   $("btn-mute").addEventListener("click", voiceMute);
   $("btn-exit").addEventListener("click", function () { openOverlay("exit"); });
   $("btn-menu").addEventListener("click", function () { openOverlay("menu"); });
+  $("splash").addEventListener("click", function () { $("splash").classList.add("hidden"); });
   $("btn-exit-lobby").addEventListener("click", function () { openOverlay("exit"); });
   $("btn-rules").addEventListener("click", function () { openOverlay("rules"); });
   $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay") && overlayMode) closeOverlay(); });
