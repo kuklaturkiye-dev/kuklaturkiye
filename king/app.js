@@ -475,7 +475,7 @@
     renderTable(v);
     renderOverlay(v);
     maybeSplash(v);
-    try { maybeDoing(v); } catch (e) { }
+    try { maybeSfx(v); } catch (e) { }
     maybeTreat(v);
     maybeRedealNote(v);
     syncCalls(v);
@@ -997,14 +997,57 @@
     });
     lfo.start(t); lfo.stop(t + dur + 0.05);
   }
-  var doingDone = {};
-  function maybeDoing(v) {
-    if (!v.game || v.game.type !== "rifki" || !v.trick || v.trick.length !== 4) return;
-    if (!v.trick.some(function (p) { return p.card === "H13"; })) return;
+  // small building blocks for the other penalty sounds
+  function env(c, t, peak, attack, dur) {
+    var g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.setValueAtTime(peak, t + Math.max(attack, dur * 0.55));   // hold, then fade
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(c.destination); return g;
+  }
+  function tone(c, type, t, dur, freqs, peak, attack, filterHz) {   // freqs: [[time offset, Hz], ...]
+    var o = c.createOscillator(), g = env(c, t, peak, attack || 0.01, dur);
+    o.type = type;
+    freqs.forEach(function (f, i) { if (i === 0) o.frequency.setValueAtTime(f[1], t + f[0]); else o.frequency.exponentialRampToValueAtTime(f[1], t + f[0]); });
+    if (filterHz) { var fl = c.createBiquadFilter(); fl.type = "lowpass"; fl.Q.value = 6; filterHz(fl.frequency, t); o.connect(fl); fl.connect(g); } else o.connect(g);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  var SFX = {
+    // El Almaz: a short wooden "tok"
+    el: function (c, t) { tone(c, "sine", t, 0.22, [[0, 420], [0.18, 90]], 0.5, 0.004); tone(c, "triangle", t, 0.08, [[0, 1200], [0.07, 600]], 0.15, 0.002); },
+    // Kupa Almaz: a "wa-wah" through a sweeping filter
+    kupa: function (c, t) {
+      [0, 0.28].forEach(function (d, i) {
+        tone(c, "sawtooth", t + d, 0.32, [[0, i ? 196 : 220], [0.3, i ? 175 : 208]], 0.4, 0.02, function (f, t0) { f.setValueAtTime(300, t0 + d); f.exponentialRampToValueAtTime(2200, t0 + d + 0.12); f.exponentialRampToValueAtTime(400, t0 + d + 0.3); });
+      });
+    },
+    // Erkek Almaz: two fat tuba "pom pom"s
+    erkek: function (c, t) {
+      [[0, 98], [0.22, 73]].forEach(function (n) { tone(c, "sawtooth", t + n[0], 0.26, [[0, n[1]], [0.24, n[1] * 0.94]], 0.5, 0.015, function (f, t0) { f.setValueAtTime(260, t0); f.linearRampToValueAtTime(700, t0 + n[0] + 0.05); f.linearRampToValueAtTime(250, t0 + n[0] + 0.25); }); });
+    },
+    // Kız Almaz: a slide whistle, "fiyuuu"
+    kiz: function (c, t) { tone(c, "sine", t, 0.75, [[0, 700], [0.28, 1900], [0.72, 950]], 0.35, 0.03); tone(c, "sine", t, 0.75, [[0, 1400], [0.28, 3800], [0.72, 1900]], 0.04, 0.03); },
+    // Son İki: the sad trombone, "wah wah wah waaah"
+    soniki: function (c, t, last) {
+      var notes = last ? [[0, 233, 0.3], [0.32, 220, 0.3], [0.64, 208, 0.3], [0.96, 196, 1.0]] : [[0, 233, 0.3], [0.32, 220, 0.45]];
+      notes.forEach(function (n, i) {
+        var end = n[2], freqs = [[0, n[1]], [end, n[1] * 0.985]];
+        tone(c, "sawtooth", t + n[0], end, freqs, 0.4, 0.03, function (f, t0) { f.setValueAtTime(350, t0 + n[0]); f.exponentialRampToValueAtTime(1400, t0 + n[0] + 0.1); f.exponentialRampToValueAtTime(500, t0 + n[0] + end); });
+      });
+    }
+  };
+  var sfxDone = {};
+  function maybeSfx(v) {
+    if (!v.game || !v.trick || v.trick.length !== 4) return;
+    var type = v.game.type, cards = v.trick.map(function (p) { return p.card; });
     var key = v.code + ":" + v.handIndex + ":" + v.trickNo;
-    if (doingDone[key]) return;
-    doingDone[key] = true;
-    playDoing();
+    if (sfxDone[key]) return;
+    var c;
+    if (type === "rifki") { if (cards.indexOf("H13") < 0) return; sfxDone[key] = true; playDoing(); return; }
+    if (type === "el") { sfxDone[key] = true; c = sfxCtx(); if (c) SFX.el(c, c.currentTime); return; }
+    if (type === "soniki") { if (v.trickNo < 11) return; sfxDone[key] = true; c = sfxCtx(); if (c) SFX.soniki(c, c.currentTime, v.trickNo >= 12); return; }
+    if (!SFX[type] || !cards.some(function (x) { return K.isPenaltyCard(type, x); })) return;
+    sfxDone[key] = true; c = sfxCtx(); if (c) SFX[type](c, c.currentTime);
   }
 
   function maybeSplash(v) {
