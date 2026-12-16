@@ -95,6 +95,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0}
 table.scores{width:100%;border-collapse:collapse;font-size:13px}
 table.scores th,table.scores td{padding:6px 4px;border-bottom:1px solid rgba(243,230,200,.15);text-align:right}
 table.scores th:first-child,table.scores td:first-child,table.scores td:nth-child(2){text-align:left}
+table.recs td:nth-child(2){text-align:left}table.recs th:nth-child(2){text-align:left}
 table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid rgba(243,230,200,.4)}
 .neg{color:#FF9C8F}.pos{color:#9FE0B0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;max-width:90vw}
@@ -251,6 +252,7 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
       <button class="btn2" id="btn-watch" style="width:100%">Yancı olarak izle</button>
       <p class="muted" style="margin:0">Masa doluysa ya da oyun başladıysa yancı olursunuz; boşalan bir koltuğa sonra oturabilirsiniz.</p>
     </div>
+    <button class="btn2 hidden" id="btn-records" style="width:100%">🏆 Kayıtlar (yalnızca siz görürsünüz)</button>
     <p id="start-status" class="muted"></p>
     <div id="install-box" class="hidden" style="border-top:1px solid rgba(243,230,200,.2);padding-top:14px;display:flex;flex-direction:column;gap:8px">
       <button class="btn2" id="btn-install" style="width:100%">📲 Uygulamayı telefona yükle</button>
@@ -334,7 +336,7 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
 <div id="audios" style="display:none"></div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="engine.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

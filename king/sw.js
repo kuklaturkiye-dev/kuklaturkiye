@@ -1,6 +1,6 @@
 /* King offline shell: network first (so updates arrive), cache as fallback. */
-var CACHE = "king-v21";
-var SHELL = ["./", "./index.html", "./engine.js?v=21", "./app.js?v=21", "./peerjs.min.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./el-almaz.jpg", "./kiz-almaz.jpg"];
+var CACHE = "king-v22";
+var SHELL = ["./", "./index.html", "./engine.js?v=22", "./app.js?v=22", "./peerjs.min.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./el-almaz.jpg", "./kiz-almaz.jpg"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });

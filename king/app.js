@@ -298,7 +298,8 @@
       nextAt: host.nextAt, now: Date.now()
     };
     if (g) {
-      v.handIndex = g.handIndex; v.totals = g.totals; v.results = g.results; v.quotas = g.quotas; v.cezaCount = g.cezaCount; v.over = g.over;
+      v.handIndex = g.handIndex; v.totals = g.totals; v.results = g.results; v.quotas = g.quotas; v.cezaCount = g.cezaCount; if (!g.id) g.id = code + "-" + Date.now() + "-" + randId(3);
+      v.over = g.over; v.gameId = g.id;
     }
     if (h) {
       v.chooser = h.chooser; v.game = h.game; v.trick = h.trick; v.turn = h.turn; v.trickNo = h.trickNo;
@@ -351,9 +352,78 @@
   }
   function hostStart() {
     if (host.players.some(function (p) { return !p; })) return;
-    host.watchLock = {}; host.g = K.newGame(); K.startHand(host.g); host.phase = "play"; hostChanged();
+    host.watchLock = {}; host.g = K.newGame(); host.g.id = code + "-" + Date.now() + "-" + randId(3); K.startHand(host.g); host.phase = "play"; hostChanged();
   }
-  function hostNewGame() { host.g = K.newGame(); K.startHand(host.g); host.phase = "play"; hostChanged(); }
+  function hostNewGame() { host.g = K.newGame(); host.g.id = code + "-" + Date.now() + "-" + randId(3); K.startHand(host.g); host.phase = "play"; hostChanged(); }
+
+  /* ---------------- RECORDS (who won how many games) ----------------
+     Every device keeps the finished games it has seen. Devices swap their lists through the
+     table's host, so friends who play together end up with the same records. */
+  var REC_KEY = "king-records", REC_MAX = 300;
+  function recLoad() { try { var a = JSON.parse(localStorage.getItem(REC_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function recClean(x) {
+    if (!x || typeof x !== "object" || typeof x.id !== "string" || !Array.isArray(x.players) || x.players.length !== 4) return null;
+    var ps = x.players.map(function (p) { return p && { name: String(p.name || "?").slice(0, 16), bot: !!p.bot, total: +p.total || 0 }; });
+    if (ps.some(function (p) { return !p; })) return null;
+    return { id: x.id.slice(0, 40), at: +x.at || 0, players: ps };
+  }
+  function recMerge(list) {   // returns how many new games were added
+    var cur = recLoad(), seen = {}, added = 0;
+    cur.forEach(function (x) { seen[x.id] = 1; });
+    (Array.isArray(list) ? list : []).slice(0, REC_MAX).forEach(function (x) { x = recClean(x); if (x && !seen[x.id]) { seen[x.id] = 1; cur.push(x); added++; } });
+    if (added) {
+      cur.sort(function (a, b) { return b.at - a.at; });
+      try { localStorage.setItem(REC_KEY, JSON.stringify(cur.slice(0, REC_MAX))); } catch (e) { }
+      if (overlayMode === "records") openOverlay("records");
+    }
+    return added;
+  }
+  function recWinners(x) { var best = Math.max.apply(null, x.players.map(function (p) { return p.total; })); return x.players.filter(function (p) { return p.total === best; }); }
+  function recKey(n) { return String(n).trim().toLocaleLowerCase("tr"); }
+  function recTable() {
+    var games = recLoad(), stats = {};
+    games.forEach(function (x) {
+      var w = recWinners(x).map(function (p) { return recKey(p.name); });
+      x.players.forEach(function (p) {
+        if (p.bot) return;
+        var k = recKey(p.name), st = stats[k] || (stats[k] = { name: p.name, played: 0, won: 0, lost: 0, pts: 0 });
+        st.played++; st.pts += p.total; if (w.indexOf(k) >= 0) st.won++; else st.lost++;
+      });
+    });
+    return { games: games, rows: Object.keys(stats).map(function (k) { return stats[k]; }).sort(function (a, b) { return b.won - a.won || (b.won / b.played) - (a.won / a.played) || b.pts - a.pts; }) };
+  }
+  // Only the owner's device keeps records; it is unlocked once with the owner's private link.
+  var OWNER_HASH = "01446bb16e85306b1078e36fe61db562e194d5e7dcc806917187815fae2fd715";
+  var isOwner = store("king-owner") === OWNER_HASH;
+  function sha256hex(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }); }
+  (function () {
+    var k = params.get("sahip");
+    if (!k || !window.crypto || !crypto.subtle) return;
+    sha256hex(k).then(function (h) {
+      if (h !== OWNER_HASH) return;
+      store("king-owner", h); isOwner = true;
+      try { var u = new URL(location.href); u.searchParams.delete("sahip"); history.replaceState(null, "", u.toString()); } catch (e) { }
+      ownerUI(); toast("Kayıtlar bu cihazda açıldı. Yalnızca siz görebilirsiniz.");
+    });
+  })();
+  // games finished before records existed: a host device may still hold its last finished game
+  function recImportOld() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!/^king-host/.test(k)) continue;
+        var st = JSON.parse(localStorage.getItem(k) || "null");
+        if (!st || !st.g || !st.g.over || !st.players) continue;
+        recMerge([{ id: st.g.id || ("eski-" + k + "-" + st.g.totals.join("_")), at: +st.at || 0, players: st.players.map(function (p, j) { return { name: p ? p.name : "Boş", bot: !p || !!p.bot, total: st.g.totals[j] }; }) }]);
+      }
+    } catch (e) { }
+  }
+  function ownerUI() { if (isOwner) recImportOld(); var b = $("btn-records"); if (b) b.classList.toggle("hidden", !isOwner); }
+  // record a finished game this device saw (as host, player or yancı)
+  function recordView(v) {
+    if (!isOwner || !v || v.phase !== "over" || !v.over || !v.gameId || !v.totals) return;
+    recMerge([{ id: v.gameId, at: Date.now(), players: v.players.map(function (p, i) { return { name: p ? p.name : "Boş", bot: !p || !!p.bot, total: v.totals[i] }; }) }]);
+  }
 
   /* ---------------- CLIENT ---------------- */
   var role = null, client = null, lastView = null;
@@ -398,6 +468,7 @@
   var relPos = function (v, s) { return ["b", "r", "t", "l"][(s - v.you + 4) % 4]; };
 
   function render(v) {
+    try { recordView(v); } catch (e) { }
     lastView = v;
     if (v.phase === "lobby") { renderLobby(v); maybeTreat(v); if (overlayMode === "exit") renderOverlay(v); else $("overlay").classList.add("hidden"); return; }
     show("game");
@@ -545,7 +616,34 @@
 
   var overlayMode = null, shownMode = null;
   function closeOverlay() { overlayMode = null; shownMode = null; $("overlay").classList.add("hidden"); if (lastView && lastView.phase !== "lobby") renderOverlay(lastView, true); }
-  function openOverlay(mode) { overlayMode = mode; if (lastView) renderOverlay(lastView, true); else if (mode === "exit") exitTable(); }
+  function openOverlay(mode) { overlayMode = mode; if (lastView) renderOverlay(lastView, true); else if (mode === "records") { shownMode = mode; $("overlay").classList.remove("hidden"); $("overlay").classList.remove("pass"); $("overlay").style.alignItems = "center"; renderRecords(clear($("overlay-panel"))); } else if (mode === "exit") exitTable(); }
+
+  function renderRecords(panel) {
+    var t = recTable();
+    panel.style.maxHeight = "86vh"; panel.style.overflowY = "auto";
+    panel.appendChild(el("h2", { text: "🏆 Kayıtlar" }));
+    if (!t.games.length) {
+      panel.appendChild(el("p", { cls: "muted", text: "Henüz kayıtlı oyun yok. Bu cihazın bulunduğu bir oyunda 20 el tamamlanınca sonuç buraya yazılır." }));
+    } else {
+      panel.appendChild(el("p", { cls: "muted", style: "margin-top:0", text: "Biten " + t.games.length + " oyun. Oyunu en yüksek puanla bitiren kazanmış, diğerleri kaybetmiş sayılır; eşitlikte hepsi kazanır. Botlar listede yer almaz." }));
+      var head = el("tr", {}, ["#", "Oyuncu", "Oyun", "Kazandı", "Kaybetti", "Puan"].map(function (h) { return el("th", { text: h }); }));
+      var rows = t.rows.map(function (st, i) {
+        return el("tr", {}, [el("td", { text: String(i + 1) }), el("td", { text: st.name + (i === 0 && st.won ? " 🏆" : "") }), el("td", { text: String(st.played) }), el("td", { cls: "pos", text: String(st.won) }), el("td", { cls: "neg", text: String(st.lost) }), el("td", { cls: st.pts < 0 ? "neg" : "pos", text: fmt(st.pts) })]);
+      });
+      panel.appendChild(el("table", { cls: "scores recs" }, [head].concat(rows)));
+      panel.appendChild(el("h3", { style: "margin:16px 0 6px", text: "Son oyunlar" }));
+      panel.appendChild(el("div", { style: "display:flex;flex-direction:column;gap:8px" }, t.games.slice(0, 15).map(function (x) {
+        var d = new Date(x.at), old = !x.at, w = recWinners(x).map(function (p) { return p.name; }).join(", ");
+        var order = x.players.slice().sort(function (a, b) { return b.total - a.total; });
+        return el("div", { style: "background:rgba(0,0,0,.18);border-radius:10px;padding:8px 10px;font-size:13px" }, [
+          el("div", {}, [el("b", { text: "🏆 " + w }), el("span", { cls: "muted", text: "  ·  " + (old ? "eski oyun, tarihi bilinmiyor" : d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })) })]),
+          el("div", { cls: "muted", text: order.map(function (p) { return p.name + " " + fmt(p.total); }).join(" · ") })
+        ]);
+      })));
+    }
+    panel.appendChild(el("p", { cls: "muted", style: "font-size:12px", text: "Bu kayıtlar yalnızca bu cihazda tutulur ve başka kimse göremez. Bu cihazın bulunduğu (oyuncu, masayı kuran ya da yancı olarak) her oyunun sonucu kaydedilir. İsimler aynı yazılırsa aynı kişi sayılır." }));
+    panel.appendChild(el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay }));
+  }
 
   function scoreTable(v) {
     var head = el("tr", {}, [el("th", { text: "#" }), el("th", { text: "Oyun" })].concat(v.players.map(function (p) { return el("th", { text: p ? p.name : "-" }); })));
@@ -603,6 +701,7 @@
           return [el("span", { text: (i + 1) + ". " + nameOf(v, s) + (i === 0 ? " 🏆" : "") }), el("b", { cls: v.totals[s] < 0 ? "neg" : "pos", text: fmt(v.totals[s]) })];
         }))));
         panel.appendChild(scoreTable(v));
+        if (isOwner) panel.appendChild(el("button", { cls: "btn2", text: "🏆 Kayıtlar", onclick: function () { openOverlay("records"); } }));
         if (v.isHost) panel.appendChild(el("button", { cls: "btn", text: "Yeni oyun", onclick: hostNewGame }));
         else panel.appendChild(el("p", { cls: "muted", text: "Masayı kuran yeni oyun başlatabilir." }));
         return;
@@ -635,6 +734,7 @@
         v.spectator ? el("button", { cls: "btn", text: "☕ Masaya çay, oralet ısmarla", onclick: function () { send({ t: "treat" }); closeOverlay(); } }) : null,
         el("button", { cls: "btn2", text: "Puan tablosu", onclick: function () { openOverlay("scores"); } }),
         el("button", { cls: "btn2", text: "Kurallar", onclick: function () { openOverlay("rules"); } }),
+        isOwner ? el("button", { cls: "btn2", text: "🏆 Kayıtlar (yalnızca siz görürsünüz)", onclick: function () { openOverlay("records"); } }) : null,
         el("button", { cls: "btn-red", text: role === "host" ? "Masayı kapat ve çık" : "Masadan çık", onclick: function () { openOverlay("exit"); } }),
         el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay })
       ]));
@@ -652,6 +752,7 @@
       ]));
       return;
     }
+    if (mode === "records") { if (isOwner) renderRecords(panel); else closeOverlay(); return; }
     if (mode === "rules") {
       panel.appendChild(el("h2", { text: "Kurallar" }));
       [
@@ -1034,6 +1135,8 @@
   $("dancer").addEventListener("click", function () { $("dancer").classList.add("hidden"); });
   $("btn-exit-lobby").addEventListener("click", function () { openOverlay("exit"); });
   $("btn-rules").addEventListener("click", function () { openOverlay("rules"); });
+  $("btn-records").addEventListener("click", function () { openOverlay("records"); });
+  ownerUI();
   $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay") && overlayMode) closeOverlay(); });
   window.addEventListener("resize", function () { if (lastView && lastView.phase !== "lobby") renderTable(lastView); });
   setInterval(function () { if (lastView && lastView.phase === "handEnd" && !overlayMode) { lastView.now += 1000; renderOverlay(lastView); } }, 1000);
