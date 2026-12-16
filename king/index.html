@@ -144,6 +144,8 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
 .glabel{position:absolute;z-index:4;top:calc(clamp(62px,9vh,86px) + 10px);right:14px;text-align:right;display:flex;flex-direction:column;gap:2px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .glabel b{font-size:clamp(18px,4.8vw,26px);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
 .glabel span{font-size:12px;color:rgba(255,255,255,.8)}
+.glabel .yancilar{max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+.glabel .treat-note{max-width:52vw;color:#F2D58A;font-style:italic;margin-left:auto;animation:spl .4s ease-out}
 .info{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;font-size:clamp(14px,3.6vw,18px);text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:auto}
 .info .cnt{font-size:clamp(16px,4.4vw,22px)}
 .info-t{top:calc(clamp(62px,9vh,86px) + 10px);left:50%;transform:translateX(-50%)}
@@ -209,7 +211,7 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
 .treat-banner b{font-family:Georgia,serif;font-size:clamp(20px,5vw,26px);color:#F2B544}
 .treat-banner span{font-size:15px}
 .treat-row{display:flex;gap:10px;align-items:flex-end}
-.treat-item{position:absolute;transition:left 1s cubic-bezier(.3,.7,.3,1),top 1s cubic-bezier(.3,.7,.3,1),transform 1s;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+.treat-item{position:absolute;transition:left 1.4s cubic-bezier(.3,.7,.3,1),top 1.4s cubic-bezier(.3,.7,.3,1),transform 1.4s,opacity .6s;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
 .treat-row .treat-item{position:static}
 .treat-item.landed{transform:rotate(-4deg)}
 .dancer{position:fixed;inset:0;z-index:58;background:radial-gradient(ellipse at center,rgba(120,20,40,.9),rgba(20,8,10,.95));display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;animation:spl .2s ease-out}
@@ -282,7 +284,7 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
 <!-- game -->
 <section id="game" class="hidden">
   <div class="felt"></div>
-  <div class="glabel"><b id="game-name"></b><span id="hand-no"></span><span id="net"></span></div>
+  <div class="glabel" id="glabel"><b id="game-name"></b><span id="hand-no"></span><span id="yancilar" class="yancilar hidden"></span><span id="treat-note" class="treat-note hidden"></span><span id="net"></span></div>
   <div class="plate plate-t" id="plate-t"></div>
   <div class="plate plate-l" id="plate-l"></div>
   <div class="plate plate-r" id="plate-r"></div>
@@ -336,7 +338,7 @@ table.scores tr.total td{font-weight:700;color:var(--gold);border-top:2px solid 
 <div id="audios" style="display:none"></div>
 
 <script src="peerjs.min.js"></script>
-<script src="engine.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="engine.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

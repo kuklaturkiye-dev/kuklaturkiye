@@ -569,7 +569,9 @@
   function renderTable(v) {
     var layout = sizeTable(v);
     var gl = (v.guests || []).length;
-    $("hand-no").textContent = "El " + (v.handIndex + 1) + "/" + K.HANDS_TOTAL + (gl ? " · " + gl + " yancı" : "");
+    $("hand-no").textContent = "El " + (v.handIndex + 1) + "/" + K.HANDS_TOTAL;
+    var yl = $("yancilar"); yl.classList.toggle("hidden", !gl);
+    yl.textContent = gl ? "👀 Yancı: " + v.guests.map(function (x) { return x.name; }).join(", ") : "";
     var gn = clear($("game-name"));
     gn.appendChild(v.game ? gameLabelEl(v.game) : el("span", { text: "Oyun seçiliyor" }));
     for (var s = 0; s < 4; s++) plateFill(v, s);
@@ -738,6 +740,8 @@
         el("button", { cls: "btn-red", text: role === "host" ? "Masayı kapat ve çık" : "Masadan çık", onclick: function () { openOverlay("exit"); } }),
         el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay })
       ]));
+      var gs = v.guests || [];
+      panel.appendChild(el("p", { cls: "muted", text: gs.length ? "Yancılar (" + gs.length + "): " + gs.map(function (x) { return x.name; }).join(", ") : "Masada yancı yok." }));
       var net = $("net").textContent; if (net) panel.appendChild(el("p", { cls: "muted", text: "Bağlantı: " + net }));
       return;
     }
@@ -1002,33 +1006,28 @@
     treatSeen[v.treat.id] = true;
     var layer = $("treats"); clear(layer);
     var kinds = ["cay", "oralet", "muz", "pembe"];
-    var banner = el("div", { cls: "treat-banner" }, [
-      el("div", { cls: "treat-row" }),
-      el("b", { text: v.treat.name + " masaya geldi!" }),
-      el("span", { text: "Çaylar, oraletler, muzlu ve pembe içecekler benden. Afiyet olsun!" })
-    ]);
-    kinds.forEach(function (k) { banner.firstChild.appendChild(treatEl(k, 46)); });
-    layer.appendChild(banner);
+    var msg = "☕ " + v.treat.name + " ikram etti";
+    if (v.phase === "lobby") { toast(msg); return; }
+    // a small line at the table's edge; the glasses slip quietly from there to each player
+    var note = $("treat-note");
+    note.textContent = msg; note.classList.remove("hidden");
+    clearTimeout(note._t); note._t = setTimeout(function () { note.classList.add("hidden"); }, 9000);
     layer.classList.remove("hidden");
-    if (v.phase === "lobby") { setTimeout(function () { layer.classList.add("hidden"); clear(layer); }, 3500); return; }
-    // after a moment, one treat flies to each player's place at the table
+    var src = $("glabel").getBoundingClientRect();
     var offset = Math.floor(Math.random() * 4);
-    setTimeout(function () {
-      banner.classList.add("gone");
-      var W = window.innerWidth, H = window.innerHeight;
-      for (var s = 0; s < 4; s++) {
-        var pos = relPos(v, s), target = $("info-" + pos) || $("plate-" + pos);
-        var r = target.getBoundingClientRect();
-        var size = Math.max(34, Math.min(54, W * 0.11));
-        var tx = pos === "l" ? r.left + 4 : pos === "r" ? r.right - size - 4 : r.left + r.width / 2 + (pos === "b" ? 70 : 60);
-        var ty = pos === "t" ? r.bottom + 6 : pos === "b" ? r.top - size * 1.25 - 6 : r.bottom + 6;
-        tx = Math.max(6, Math.min(W - size - 6, tx)); ty = Math.max(6, Math.min(H - size * 1.3 - 6, ty));
-        var it = treatEl(kinds[(s + offset) % 4], size);
-        it.style.left = (W / 2 - size / 2) + "px"; it.style.top = (H / 2 - size / 2) + "px";
-        layer.appendChild(it);
-        (function (it, tx, ty) { requestAnimationFrame(function () { requestAnimationFrame(function () { it.style.left = tx + "px"; it.style.top = ty + "px"; it.classList.add("landed"); }); }); })(it, tx, ty);
-      }
-    }, 2200);
+    var W = window.innerWidth, H = window.innerHeight;
+    for (var s = 0; s < 4; s++) {
+      var pos = relPos(v, s), target = $("info-" + pos) || $("plate-" + pos);
+      var r = target.getBoundingClientRect();
+      var size = Math.max(30, Math.min(46, W * 0.095));
+      var tx = pos === "l" ? r.left + 4 : pos === "r" ? r.right - size - 4 : pos === "t" ? r.left + r.width / 2 - 70 - size : r.left + r.width / 2 + 70;
+      var ty = pos === "t" ? r.bottom + 6 : pos === "b" ? r.top - size * 1.25 - 6 : r.bottom + 6;
+      tx = Math.max(6, Math.min(W - size - 6, tx)); ty = Math.max(6, Math.min(H - size * 1.3 - 6, ty));
+      var it = treatEl(kinds[(s + offset) % 4], size);
+      it.style.left = Math.min(W - size - 6, src.right - size) + "px"; it.style.top = src.bottom + "px"; it.style.opacity = "0";
+      layer.appendChild(it);
+      (function (it, tx, ty, d) { setTimeout(function () { it.style.opacity = "1"; it.style.left = tx + "px"; it.style.top = ty + "px"; it.classList.add("landed"); }, 300 + d * 450); })(it, tx, ty, s);
+    }
     setTimeout(function () { layer.classList.add("fade"); }, 11000);
     setTimeout(function () { layer.classList.add("hidden"); layer.classList.remove("fade"); clear(layer); }, 12000);
   }
