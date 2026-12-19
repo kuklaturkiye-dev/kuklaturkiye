@@ -11,102 +11,116 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&amp;family=Inter:wght@400;500;600&amp;display=swap">
 <style>
-body{margin:0;background:#1B1410}
+body{margin:0;background:#FFFCF5}
 a{color:#B23A26}a:hover{color:#7E2414}
 .art p{margin:0 0 1.1em}
 .art sup a{text-decoration:none;font-weight:600}
+.navbtn{transition:background .15s,transform .15s,box-shadow .15s}
+.navbtn:hover{transform:translateY(-1px)}
+.nav-d .navbtn:not([aria-current]):hover{background:rgba(242,181,68,.25)!important}
+.nav-l .navbtn:not([aria-current]):hover{background:#F7E4BC!important;box-shadow:0 2px 6px rgba(120,80,20,.18)}
+.cardlink:hover .more{text-decoration:underline}
+.cardlink:hover img{filter:brightness(1.06)}
 </style>
 <style>img{max-width:100%}html{scroll-behavior:smooth}</style>
 </head>
 <body>
-<div style="font-family: Inter, system-ui, sans-serif; color: #F3E6C8; background: #1B1410; min-height: 100vh">
-<header style="border-bottom: 1px solid #3A2C22">
-<div style="max-width: 1200px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 13px; color: #CDB98F; border-bottom: 1px solid #3A2C22">
+<div style="font-family: Inter, system-ui, sans-serif; color: #1B1410; background: #FFFCF5; min-height: 100vh">
+<header style="border-bottom: 1px solid #E6D6B4">
+<div style="max-width: 1200px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 13px; color: #5E4B33; border-bottom: 1px solid #E6D6B4">
 <span>Research and news on Turkish puppetry and Karagöz shadow theatre</span>
-<span style="display: flex; gap: 18px"><a href="https://www.instagram.com/kuklaturkiye" target="_blank" rel="noopener" style="color: #CDB98F; text-decoration: none">Instagram</a><a href="../index.html" lang="tr" style="color: #CDB98F; text-decoration: none">Türkçe</a></span>
+<span style="display: flex; gap: 18px"><a href="https://www.instagram.com/kuklaturkiye" target="_blank" rel="noopener" style="color: #5E4B33; text-decoration: none">Instagram</a><a href="../index.html" lang="tr" style="color: #5E4B33; text-decoration: none">Türkçe</a></span>
 </div>
 <div style="max-width: 1200px; margin: 0 auto; padding: 28px 24px 8px; display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; justify-content: space-between">
-<a href="index.html" style="text-decoration: none; color: #F3E6C8; display: flex; flex-direction: column; gap: 4px">
+<a href="index.html" style="text-decoration: none; color: #1B1410; display: flex; flex-direction: column; gap: 4px">
 <span style="font-family: Fraunces, Georgia, serif; font-size: clamp(36px, 5vw, 56px); font-weight: 700; line-height: 1; letter-spacing: -0.01em">Kukla Türkiye</span>
-<span style="font-size: 12px; letter-spacing: 0.22em; color: #D99A2B; font-weight: 600">PUPPETRY · İBİŞ · KARAGÖZ · VENTRILOQUISM</span>
+<span style="font-size: 12px; letter-spacing: 0.22em; color: #9A5E06; font-weight: 600">PUPPETRY · İBİŞ · KARAGÖZ · VENTRILOQUISM</span>
 </a>
 </div>
-<nav style="max-width: 1200px; margin: 0 auto; padding: 4px 24px; display: flex; flex-wrap: wrap; gap: 0 26px; font-size: 15px">
-<a href="index.html#articles" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Articles</a>
-<a href="history-of-turkish-puppetry.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Puppetry</a>
-<a href="ibis.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">İbiş</a>
-<a href="history-of-karagoz.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Karagöz</a>
-<a href="orta-oyunu.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Orta Oyunu</a>
-<a href="my-puppets.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">My puppets</a>
-<a href="serkan-bilgin.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Serkan Bilgin</a>
-<a href="master-and-apprentice.html" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Master &amp; Apprentice</a>
-<a href="index.html#contact" style="color: #F3E6C8; text-decoration: none; padding: 12px 0; font-weight: 500">Shows &amp; Contact</a>
+<nav class="nav-l" style="max-width: 1200px; margin: 0 auto; padding: 10px 24px 18px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 15px">
+<a class="navbtn" href="index.html#articles" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Articles</a>
+<a class="navbtn" href="history-of-turkish-puppetry.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Puppetry</a>
+<a class="navbtn" href="ibis.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">İbiş</a>
+<a class="navbtn" href="history-of-karagoz.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Karagöz</a>
+<a class="navbtn" href="orta-oyunu.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Orta Oyunu</a>
+<a class="navbtn" href="my-puppets.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">My puppets</a>
+<a class="navbtn" href="serkan-bilgin.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Serkan Bilgin</a>
+<a class="navbtn" href="master-and-apprentice.html" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Master &amp; Apprentice</a>
+<a class="navbtn" href="index.html#contact" style="background: #FFFFFF; color: #1B1410; border: 1.5px solid #D8B46A; box-shadow: 0 1px 2px rgba(120,80,20,.12); text-decoration: none; padding: 8px 15px; border-radius: 999px; font-weight: 600; white-space: nowrap; display: inline-block">Shows &amp; Contact</a>
 </nav>
 </header>
 <main>
 <section style="max-width: 1200px; margin: 0 auto; padding: 40px 24px 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px">
-<div style="grid-column: span 2; min-width: 0"><a href="history-of-karagoz.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<div style="grid-column: span 2; min-width: 0"><a class="cardlink" href="history-of-karagoz.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/karagoz-seyirci.jpg" alt="" style="width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 45%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #8FB3E8">KARAGÖZ · RESEARCH</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #2B5AA6">KARAGÖZ · RESEARCH</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; font-weight: 600">From the screen of dreams to today: five hundred years of Karagöz</span>
-<span style="font-size: 17px; line-height: 1.6; color: #CDB98F">How did a shadow play said to have come from Egypt become a fixture of Istanbul's coffeehouses, and later of schools and festivals? The history of Karagöz, following the sources.</span>
+<span style="font-size: 17px; line-height: 1.6; color: #5E4B33">How did a shadow play said to have come from Egypt become a fixture of Istanbul's coffeehouses, and later of schools and festivals? The history of Karagöz, following the sources.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a></div>
 <div style="display: flex; flex-direction: column; gap: 32px; min-width: 0">
-<a href="history-of-turkish-puppetry.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="history-of-turkish-puppetry.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/ibis.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 20%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #FFB39E">PUPPETRY · RESEARCH</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #B23A26">PUPPETRY · RESEARCH</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">From kavurçak to İbiş: tracing Turkish puppetry</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">A tradition that runs from Central Asia to Ottoman cities, from glove puppets to cart puppets.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">A tradition that runs from Central Asia to Ottoman cities, from glove puppets to cart puppets.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
-<a href="karagoz-plays.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="karagoz-plays.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/karagoz-perde.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 50%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #8FB3E8">KARAGÖZ · GUIDE</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #2B5AA6">KARAGÖZ · GUIDE</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">From prologue to farewell: how a Karagöz play is built</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">Four parts, dozens of characters and some sixty play texts.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">Four parts, dozens of characters and some sixty play texts.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
 </div>
 </section>
 
 <section id="articles" style="max-width: 1200px; margin: 0 auto; padding: 8px 24px 64px; display: flex; flex-direction: column; gap: 28px">
-<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; border-top: 3px solid #D99A2B; padding-top: 14px">
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #D99A2B">ARTICLES</span><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: clamp(26px, 3vw, 34px); font-weight: 600">From the world of puppets and Karagöz</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; border-top: 3px solid #9A5E06; padding-top: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #9A5E06">ARTICLES</span><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: clamp(26px, 3vw, 34px); font-weight: 600">From the world of puppets and Karagöz</h2></div>
 
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px">
-<a href="orta-oyunu.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="orta-oyunu.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/orta-oyunu-ekip.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 62%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #FFB39E">ORTA OYUNU · RESEARCH</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #B23A26">ORTA OYUNU · RESEARCH</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">Theatre in the middle: orta oyunu</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">No stage, no curtain, no script: the play Pişekâr and Kavuklu build in the middle of the crowd.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">No stage, no curtain, no script: the play Pişekâr and Kavuklu build in the middle of the crowd.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
-<a href="ibis.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="ibis.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/ibisin-oyunlari-afis.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 40%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #F2B544">İBİŞ</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #9A5E06">İBİŞ</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">The quick wit of the puppet stage: İbiş</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">The hero of the traditional Turkish puppet play, and his master, the Old Man.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">The hero of the traditional Turkish puppet play, and his master, the Old Man.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
-<a href="karagoz.html#tasvirler" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="karagoz.html#tasvirler" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/tasvir-yapimi.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 85%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #A8E0C0">WORKSHOP</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #1E7449">WORKSHOP</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">From leather to light: making a figure</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">Hide shaved thin enough to let light through, carving tools and dyes.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">Hide shaved thin enough to let light through, carving tools and dyes.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
-<a href="my-puppets.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="my-puppets.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/ilk-kukla-2002.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 40%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #FFB39E">ARCHIVE</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #B23A26">ARCHIVE</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">The workshop's first puppet: Şipşak</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">A dancing marionette born in 2002, made entirely from recycled materials.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">A dancing marionette born in 2002, made entirely from recycled materials.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
-<a href="master-and-apprentice.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
+<a class="cardlink" href="master-and-apprentice.html" style="display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/tasvir-birlikte.jpg" alt="" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 50%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #A8E0C0">MASTER AND APPRENTICE</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #1E7449">MASTER AND APPRENTICE</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; line-height: 1.15; font-weight: 600">From master to apprentice</span>
-<span style="font-size: 15px; line-height: 1.6; color: #CDB98F">The chain that runs from Mehmet Tahir İkiler to Serkan Bilgin, on to his apprentice Murat Çetinkaya and to new generations.</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5E4B33">The chain that runs from Mehmet Tahir İkiler to Serkan Bilgin, on to his apprentice Murat Çetinkaya and to new generations.</span>
+<span class="more" style="font-size: 14px; font-weight: 700; color: #E0703F">Read more →</span>
 </a>
 </div>
 </section>
 
-<section style="background: #1E2740">
+<section style="background: #1E2740; color: #F3E6C8">
 <div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 64px; display: flex; flex-direction: column; gap: 28px">
 <div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; border-top: 3px solid #F2B544; padding-top: 14px">
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #F2B544">FACT BOX</span><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: clamp(26px, 3vw, 34px); font-weight: 600">Puppetry and Karagöz in numbers</h2></div>
@@ -132,29 +146,29 @@ a{color:#B23A26}a:hover{color:#7E2414}
 <img src="../images/ibis-sahne-1.jpg" alt="Video: İbiş'in Oyunları (İbiş's Plays)" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; opacity: 0.8; display: block">
 <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#B23A26"/><path d="M34 27 L60 42 L34 57 Z" fill="#FFF4E0"/></svg></div>
 </div>
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #F2B544">VIDEO</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #9A5E06">VIDEO</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 20px; line-height: 1.2; font-weight: 600">İbiş'in Oyunları (İbiş's Plays)</span>
-<span style="font-size: 14px; color: #CDB98F">A puppet show made with financial support from the Ministry of Culture and Tourism of Türkiye</span>
+<span style="font-size: 14px; color: #5E4B33">A puppet show made with financial support from the Ministry of Culture and Tourism of Türkiye</span>
 </a>
 <a href="https://youtu.be/3547wSs5fOw" target="_blank" rel="noopener" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; min-width: 0">
 <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; background: #000">
 <img src="../images/karagoz-perde.jpg" alt="Video: Karagöz'ün Arkadaşlığı (Karagöz's Friendship)" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; opacity: 0.8; display: block">
 <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><svg width="64" height="64" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="#B23A26"/><path d="M34 27 L60 42 L34 57 Z" fill="#FFF4E0"/></svg></div>
 </div>
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #F2B544">VIDEO</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #9A5E06">VIDEO</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 20px; line-height: 1.2; font-weight: 600">Karagöz'ün Arkadaşlığı (Karagöz's Friendship)</span>
-<span style="font-size: 14px; color: #CDB98F">A Karagöz play from the Kukla Türkiye repertoire</span>
+<span style="font-size: 14px; color: #5E4B33">A Karagöz play from the Kukla Türkiye repertoire</span>
 </a>
 <a href="serkan-bilgin.html" style="display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; min-width: 0">
 <img src="../images/sahne-kukla.jpg" alt="" style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 30%; border-radius: 4px; display: block">
-<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #A8E0C0">VENTRILOQUISM</span>
+<span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #1E7449">VENTRILOQUISM</span>
 <span style="font-family: Fraunces, Georgia, serif; font-size: 20px; line-height: 1.2; font-weight: 600">Talking with a puppet: ventriloquist shows</span>
-<span style="font-size: 14px; color: #CDB98F">Puppets that speak while the lips stay still</span>
+<span style="font-size: 14px; color: #5E4B33">Puppets that speak while the lips stay still</span>
 </a>
 </div>
 </section>
 
-<section style="background: #1F3A2E">
+<section style="background: #1F3A2E; color: #F3E6C8">
 <div style="max-width: 1200px; margin: 0 auto; padding: 64px 24px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
 <img src="../images/ipli-kukla-sahne.jpg" alt="Serkan Bilgin working a marionette on stage with its wooden control" style="flex: 1 1 300px; max-width: 420px; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 60%; border-radius: 4px; display: block">
 <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
@@ -167,22 +181,22 @@ a{color:#B23A26}a:hover{color:#7E2414}
 </section>
 
 <section id="contact" style="max-width: 1200px; margin: 0 auto; padding: 64px 24px; display: flex; flex-direction: column; gap: 28px">
-<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; border-top: 3px solid #CDB98F; padding-top: 14px">
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #CDB98F">SHOWS &amp; CONTACT</span><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: clamp(26px, 3vw, 34px); font-weight: 600">We'll come to your school or festival</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; border-top: 3px solid #5E4B33; padding-top: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; letter-spacing: 0.16em; font-weight: 700; color: #5E4B33">SHOWS &amp; CONTACT</span><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: clamp(26px, 3vw, 34px); font-weight: 600">We'll come to your school or festival</h2></div>
 
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-start">
-<p style="flex: 1 1 380px; margin: 0; font-size: 17px; line-height: 1.7; color: #E4D3AE">Write to us about puppet, İbiş, ventriloquist and Karagöz shows, workshops and talks, or with research questions.</p>
+<p style="flex: 1 1 380px; margin: 0; font-size: 17px; line-height: 1.7; color: #3E3022">Write to us about puppet, İbiş, ventriloquist and Karagöz shows, workshops and talks, or with research questions.</p>
 <div style="flex: 1 1 380px; display: flex; flex-wrap: wrap; gap: 12px">
 <a href="https://wa.me/905053257032?text=Hello%2C%20I%27m%20writing%20from%20the%20Kukla%20T%C3%BCrkiye%20website.%20I%27d%20like%20to%20ask%20about%20a%20show." target="_blank" rel="noopener" style="background: #1F8F4E; color: #FFFFFF; text-decoration: none; padding: 13px 20px; border-radius: 999px; font-weight: 600">Message on WhatsApp</a>
 <a href="mailto:kuklaturkiye@gmail.com" style="background: #B23A26; color: #FFF4E0; text-decoration: none; padding: 13px 20px; border-radius: 999px; font-weight: 600">Send an email</a>
-<a href="tel:+905053257032" style="border: 1.5px solid #CDB98F; color: #F3E6C8; text-decoration: none; padding: 12px 20px; border-radius: 999px">+90 505 325 70 32</a>
-<a href="https://maps.app.goo.gl/XikcAkyLkVXkKM3C9" target="_blank" rel="noopener" style="border: 1.5px solid #CDB98F; color: #F3E6C8; text-decoration: none; padding: 12px 20px; border-radius: 999px">Get directions</a>
+<a href="tel:+905053257032" style="border: 1.5px solid #5E4B33; color: #1B1410; text-decoration: none; padding: 12px 20px; border-radius: 999px">+90 505 325 70 32</a>
+<a href="https://maps.app.goo.gl/XikcAkyLkVXkKM3C9" target="_blank" rel="noopener" style="border: 1.5px solid #5E4B33; color: #1B1410; text-decoration: none; padding: 12px 20px; border-radius: 999px">Get directions</a>
 </div>
 </div>
 </section>
 </main>
-<footer style="border-top: 1px solid #3A2C22">
+<footer style="background: #1B1410; color: #F3E6C8; border-top: 1px solid #3A2C22">
 <div style="max-width: 1200px; margin: 0 auto; padding: 40px 24px; display: flex; flex-wrap: wrap; gap: 24px 48px; justify-content: space-between; font-size: 14px; color: #CDB98F">
 <div style="display: flex; flex-direction: column; gap: 8px; max-width: 420px">
 <span style="font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 700; color: #F3E6C8">Kukla Türkiye</span>
