@@ -6,7 +6,20 @@
   var LOCAL = params.has("yerel"); // in-browser test transport (BroadcastChannel)
   var PREFIX = "kuklaturkiye-king-";
   // developer testing only: ?sinyal=yerel uses a signalling server on this machine
-  var PEER_OPTS = params.get("sinyal") === "yerel" ? { host: location.hostname, port: 9000, path: "/king", secure: false, debug: 0 } : { debug: 0 };
+  // more ways to find each other: several STUN servers plus PeerJS's free relay (TURN) on UDP and TCP
+  var ICE = { iceServers: [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] },
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478", "turn:eu-0.turn.peerjs.com:3478?transport=tcp"], username: "peerjs", credential: "peerjsp" }
+  ], sdpSemantics: "unified-plan" };
+  var PEER_OPTS = params.get("sinyal") === "yerel" ? { host: location.hostname, port: 9000, path: "/king", secure: false, debug: 0, config: ICE } : { debug: 0, config: ICE };
+  // the signalling server can drop us for a moment (phone switching networks, server hiccup): quietly reconnect
+  function keepSignalling(peer) {
+    var iv = setInterval(function () {
+      if (peer.destroyed) { clearInterval(iv); return; }
+      if (peer.disconnected) { try { peer.reconnect(); } catch (e) { } }
+    }, 4000);
+  }
   var CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   var code = (params.get("masa") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 
@@ -48,12 +61,25 @@
   }
 
   /* ---------------- transports ---------------- */
+  // heartbeat: both ends ping every 3 s; a link silent for 12 s is treated as dead so the player
+  // reconnects instead of sitting at a frozen table (only once the other end has shown it pings)
+  var PING_MS = 3000, DEAD_MS = 12000;
   function wrapPeerConn(conn) {
-    var h = { data: [], close: [] }, closed = false;
-    conn.on("data", function (d) { h.data.forEach(function (f) { f(d); }); });
-    var fireClose = function () { if (closed) return; closed = true; h.close.forEach(function (f) { f(); }); };
+    var h = { data: [], close: [] }, closed = false, lastRx = Date.now(), pings = false;
+    conn.on("data", function (d) {
+      lastRx = Date.now();
+      if (d && d.t === "__ping") { pings = true; return; }
+      h.data.forEach(function (f) { f(d); });
+    });
+    var iv = setInterval(function () {
+      if (closed) { clearInterval(iv); return; }
+      try { if (conn.open) conn.send({ t: "__ping" }); } catch (e) { }
+      if (pings && Date.now() - lastRx > DEAD_MS) { try { conn.close(); } catch (e) { } fireClose(); }
+    }, PING_MS);
+    var fireClose = function () { if (closed) return; closed = true; clearInterval(iv); h.close.forEach(function (f) { f(); }); };
     conn.on("close", fireClose); conn.on("error", fireClose);
-    return { send: function (d) { try { conn.send(d); } catch (e) { } }, onData: function (f) { h.data.push(f); }, onClose: function (f) { h.close.push(f); }, close: function () { try { conn.close(); } catch (e) { } } };
+    try { conn.peerConnection && conn.peerConnection.addEventListener("iceconnectionstatechange", function () { if (conn.peerConnection.iceConnectionState === "failed") { try { conn.close(); } catch (e) { } fireClose(); } }); } catch (e) { }
+    return { send: function (d) { try { conn.send(d); } catch (e) { } }, onData: function (f) { h.data.push(f); }, onClose: function (f) { h.close.push(f); }, close: function () { try { conn.close(); } catch (e) { } fireClose(); }, idle: function () { return Date.now() - lastRx; } };
   }
 
   function hostListen(onConn, onStatus) {
@@ -78,7 +104,8 @@
       peer.on("call", onIncomingCall);
       peer.on("open", function () { onStatus("ok"); if (voice.on) voiceAnnounce(); });
       peer.on("connection", function (conn) { conn.on("open", function () { onConn(wrapPeerConn(conn)); }); });
-      peer.on("disconnected", function () { onStatus("net"); setTimeout(function () { try { if (!peer.destroyed) peer.reconnect(); } catch (e) { } }, 2500); });
+      peer.on("disconnected", function () { onStatus("net"); });
+      keepSignalling(peer);
       peer.on("error", function (err) {
         if (err.type === "unavailable-id") { onStatus("wait"); peer.destroy(); setTimeout(open, 4000); }
         else if (err.type === "browser-incompatible") onStatus("browser");
@@ -99,15 +126,23 @@
     myPeer = peer;
     peer.on("call", onIncomingCall);
     var fail = function (why) { if (done) return; done = true; try { peer.destroy(); } catch (e) { } onClose(why); };
+    var connected = false;
     peer.on("open", function () {
+      if (connected || done) return;   // a signalling reconnect fires "open" again: keep the table link
       var conn = peer.connect(PREFIX + code, { reliable: true });
       var w = wrapPeerConn(conn);
-      conn.on("open", function () { onOpen(w); });
+      conn.on("open", function () { connected = true; onOpen(w); });
       w.onData(onData);
       w.onClose(function () { fail("closed"); });
+      // a link that never opens (blocked network) is retried rather than waited on forever
+      setTimeout(function () { if (!connected) fail("timeout"); }, 15000);
     });
-    peer.on("error", function (err) { fail(err.type === "peer-unavailable" ? "nohost" : err.type); });
-    peer.on("disconnected", function () { fail("net"); });
+    peer.on("error", function (err) {
+      if (connected && (err.type === "network" || err.type === "server-error" || err.type === "socket-error" || err.type === "socket-closed" || err.type === "disconnected")) return;  // table link still up
+      fail(err.type === "peer-unavailable" ? "nohost" : err.type);
+    });
+    peer.on("disconnected", function () { if (!connected) fail("net"); });
+    keepSignalling(peer);
     return { close: function () { done = true; try { peer.destroy(); } catch (e) { } } };
   }
 
@@ -452,7 +487,9 @@
       client.conn = null;
       if (client.fatal) return;
       client.tries++;
-      var msg = why === "nohost" ? "Masa bulunamadı. Masayı kuran kişinin sayfası açık olmalı. Yeniden deneniyor…" : "Bağlantı koptu, yeniden bağlanılıyor…";
+      var msg = why === "nohost" ? "Masa bulunamadı. Masayı kuran kişinin sayfası açık olmalı. Yeniden deneniyor…"
+        : why === "timeout" && client.tries >= 3 ? "Masaya ulaşılamıyor. İnternet bağlantınızı kontrol edin; Wi-Fi ile mobil veri arasında geçiş yapmayı deneyin. Yeniden deneniyor…"
+        : "Bağlantı koptu, yeniden bağlanılıyor…";
       $("net").textContent = "Bağlantı yok";
       if (!lastView) $("start-status").textContent = msg; else toast(msg);
       setTimeout(connectLoop, Math.min(8000, 1500 + client.tries * 1000));
@@ -472,6 +509,7 @@
     lastView = v;
     if (v.phase === "lobby") { renderLobby(v); maybeTreat(v); if (overlayMode === "exit") renderOverlay(v); else $("overlay").classList.add("hidden"); return; }
     show("game");
+    keepAwake(true);   // a locked screen pauses the page and drops the connection
     renderTable(v);
     renderOverlay(v);
     maybeSplash(v);
@@ -790,6 +828,10 @@
     } catch (e) { }
   }
   document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && role === "client" && client && client.conn && client.conn.idle && client.conn.idle() > 6000) {
+      try { client.conn.close(); } catch (e) { }   // the phone slept: rejoin straight away
+    }
+    if (document.visibilityState === "visible" && lastView && lastView.phase !== "lobby") keepAwake(true);
     if (document.visibilityState === "visible" && voice.on) {
       keepAwake(true);
       try { voice.ctx && voice.ctx.resume && voice.ctx.resume(); } catch (e) { }
@@ -818,7 +860,7 @@
     Object.keys(voice.pending).forEach(function (k) { try { voice.pending[k].close(); } catch (e) { } });
     voice.pending = {};
     if (voice.stream) voice.stream.getTracks().forEach(function (t) { t.stop(); });
-    voice.stream = null; voice.on = false; delete voice.meters.me; keepAwake(false);
+    voice.stream = null; voice.on = false; delete voice.meters.me; if (!lastView || lastView.phase === "lobby") keepAwake(false);
     voiceAnnounce();
     if (lastView) render(lastView);
   }
@@ -880,7 +922,12 @@
       });
     };
     if (call.peerConnection) watch(); else setTimeout(watch, 0);
+    setTimeout(function () {
+      var pc = call.peerConnection, st = pc && pc.iceConnectionState;
+      if (voice.calls[remoteId] === call && st !== "connected" && st !== "completed") { try { call.close(); } catch (e) { } gone(); }
+    }, 15000);
   }
+  setInterval(function () { if (voice.on && lastView && lastView.phase !== "lobby") { try { syncCalls(lastView); } catch (e) { } } }, 4000);
 
   function onIncomingCall(call) {
     if (!voice.on) { try { call.close(); } catch (e) { } return; }
