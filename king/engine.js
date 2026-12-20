@@ -11,7 +11,9 @@
   var SUIT_SYMBOL = { S: "♠", H: "♥", D: "♦", C: "♣" };
   var SUIT_NAME = { S: "Maça", H: "Kupa", D: "Karo", C: "Sinek" };
   var CEZA = ["el", "kupa", "erkek", "kiz", "rifki", "soniki"];
-  var GAME_NAME = { el: "El Almaz", kupa: "Kupa Almaz", erkek: "Erkek Almaz", kiz: "Kız Almaz", rifki: "Rıfkı", soniki: "Son İki", koz: "Koz" };
+  var GAME_NAME = { el: "El Almaz", kupa: "Kupa Almaz", erkek: "Erkek Almaz", kiz: "Kız Almaz", rifki: "Rıfkı", soniki: "Son İki", koz: "Koz", king: "King" };
+  var KING_NEED = 11;   // house rule: whoever says "King" picks trumps and must take at least 11 tricks
+  function trumpGame(t) { return t === "koz" || t === "king"; }
   var GAME_HINT = {
     el: "Aldığınız her el −50",
     kupa: "Aldığınız her kupa −30",
@@ -109,6 +111,12 @@
     var h = g.hand;
     if (!h || h.game) throw new Error("Şu an oyun seçilmiyor.");
     if (seat !== h.chooser) throw new Error("Oyunu seçme sırası sizde değil.");
+    if (game.type === "king") {
+      // "King": allowed on any turn to choose, uses no quota, and decides the whole game in this hand
+      if (SUITS.indexOf(game.trump) < 0) throw new Error("King için koz seçin.");
+      h.game = { type: "king", trump: game.trump, by: seat };
+      return g;
+    }
     var ok = availableGames(g, seat).some(function (a) { return a.type === game.type && (a.type !== "koz" || a.trump === game.trump); });
     if (!ok) throw new Error("Bu oyun seçilemez.");
     h.game = game.type === "koz" ? { type: "koz", trump: game.trump } : { type: game.type };
@@ -149,7 +157,7 @@
     if (!h || !h.game || h.done || h.turn !== seat) return [];
     var hand = h.hands[seat], type = h.game.type, trump = h.game.trump;
     if (h.trick.length === 0) {
-      if (type === "koz" && !h.trumpBroken) {
+      if (trumpGame(type) && !h.trumpBroken) {
         var nonTrump = hand.filter(function (c) { return suit(c) !== trump; });
         if (nonTrump.length) return nonTrump;
       }
@@ -162,7 +170,7 @@
     var led = suit(h.trick[0].card);
     var follow = hand.filter(function (c) { return suit(c) === led; });
     if (follow.length) {
-      if (type === "koz") {
+      if (trumpGame(type)) {
         // house rule: in trump games you must beat the trick when you can ("geçmek mecburi").
         // Once a trump has been played on a non-trump lead, a led-suit card cannot win, so any is fine.
         var trumped = led !== trump && highestTrump(h.trick, trump) > 0;
@@ -175,7 +183,7 @@
       }
       return follow;
     }
-    if (type === "koz") {
+    if (trumpGame(type)) {
       var trumps = hand.filter(function (c) { return suit(c) === trump; });
       if (trumps.length) {
         var topT = highestTrump(h.trick, trump);
@@ -199,7 +207,7 @@
     var best = trick[0];
     trick.forEach(function (p) {
       var c = p.card, b = best.card;
-      if (game.type === "koz") {
+      if (trumpGame(game.type)) {
         var ct = suit(c) === game.trump, bt = suit(b) === game.trump;
         if (ct && !bt) { best = p; return; }
         if (ct && bt && rank(c) > rank(b)) { best = p; return; }
@@ -216,7 +224,7 @@
     h.hands[seat] = h.hands[seat].filter(function (c) { return c !== card; });
     h.trick.push({ seat: seat, card: card });
     if (suit(card) === "H") h.heartsBroken = true;
-    if (h.game.type === "koz" && suit(card) === h.game.trump) h.trumpBroken = true;
+    if (trumpGame(h.game.type) && suit(card) === h.game.trump) h.trumpBroken = true;
     h.turn = h.trick.length < 4 ? (seat + 1) % 4 : -1;
     return g;
   }
@@ -236,6 +244,7 @@
     return [0, 1, 2, 3].map(function (s) {
       var t = h.taken[s];
       if (type === "koz") return 50 * h.tricksWon[s];
+      if (type === "king") return 0;
       if (type === "el") return -50 * h.tricksWon[s];
       if (type === "kupa") return -30 * t.filter(function (c) { return suit(c) === "H"; }).length;
       if (type === "erkek") return -60 * t.filter(function (c) { return rank(c) === 11 || rank(c) === 13; }).length;
@@ -259,6 +268,18 @@
     h.trick = [];
     h.leader = w;
     h.turn = w;
+    if (h.game.type === "king") {
+      var by = h.game.by, mine = h.tricksWon[by], theirs = h.trickNo - mine;
+      if (mine >= KING_NEED || theirs > 13 - KING_NEED) {
+        // decided: the declarer has 11, or the others have taken 3 and 11 is out of reach
+        h.done = true; h.turn = -1;
+        h.scores = [0, 0, 0, 0];
+        g.king = { by: by, trump: h.game.trump, success: mine >= KING_NEED, tricks: mine, others: theirs, hand: g.handIndex };
+        g.results.push({ index: g.handIndex, chooser: h.chooser, game: h.game, scores: h.scores.slice(), king: g.king });
+        g.over = true;
+      }
+      return w;
+    }
     if (h.trickNo >= 13 || penaltyLeft(g) <= 0) {
       h.done = true;
       h.turn = -1;
@@ -272,6 +293,7 @@
 
   function gameLabel(game) {
     if (!game) return "";
+    if (game.type === "king") return "👑 King · " + SUIT_NAME[game.trump] + " " + SUIT_SYMBOL[game.trump];
     return game.type === "koz" ? "Koz · " + SUIT_NAME[game.trump] + " " + SUIT_SYMBOL[game.trump] : GAME_NAME[game.type];
   }
 
@@ -288,7 +310,7 @@
     var byRank = function (a, b) { return rank(a) - rank(b); };
     var winning = legal.filter(function (c) { return wouldWin(g, seat, c); }).sort(byRank);
     var losing = legal.filter(function (c) { return !wouldWin(g, seat, c); }).sort(byRank);
-    if (type === "koz") {
+    if (trumpGame(type)) {
       if (h.trick.length === 3 && winning.length) return winning[0];
       if (h.trick.length === 0) return legal.slice().sort(byRank)[legal.length - 1];
       if (winning.length && rank(winning[winning.length - 1]) >= 12) return winning[winning.length - 1];
@@ -336,7 +358,7 @@
 
   var api = {
     SUITS: SUITS, SUIT_SYMBOL: SUIT_SYMBOL, SUIT_NAME: SUIT_NAME, CEZA: CEZA, GAME_NAME: GAME_NAME, GAME_HINT: GAME_HINT,
-    HANDS_TOTAL: HANDS_TOTAL, NO_KOZ_HANDS: NO_KOZ_HANDS, suit: suit, rank: rank, rankLabel: rankLabel, newDeck: newDeck, shuffle: shuffle,
+    HANDS_TOTAL: HANDS_TOTAL, NO_KOZ_HANDS: NO_KOZ_HANDS, KING_NEED: KING_NEED, trumpGame: trumpGame, suit: suit, rank: rank, rankLabel: rankLabel, newDeck: newDeck, shuffle: shuffle,
     newGame: newGame, startHand: startHand, availableGames: availableGames, chooseGame: chooseGame,
     legalCards: legalCards, playCard: playCard, collectTrick: collectTrick, trickWinner: trickWinner,
     isPenaltyCard: isPenaltyCard, rifkiBadSeat: rifkiBadSeat, scoreHand: scoreHand, gameLabel: gameLabel, botPlay: botPlay, botChoose: botChoose

@@ -56,8 +56,8 @@
   function fmt(n) { return (n > 0 ? "+" : "") + n; }
   function gameLabelEl(game) {
     if (!game) return el("span", { text: "" });
-    if (game.type !== "koz") return el("span", { text: K.GAME_NAME[game.type] });
-    return el("span", {}, ["Koz · " + K.SUIT_NAME[game.trump] + " ", el("span", { cls: game.trump === "H" || game.trump === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[game.trump] })]);
+    if (game.type !== "koz" && game.type !== "king") return el("span", { text: K.GAME_NAME[game.type] });
+    return el("span", {}, [(game.type === "king" ? "👑 King · " : "Koz · ") + K.SUIT_NAME[game.trump] + " ", el("span", { cls: game.trump === "H" || game.trump === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[game.trump] })]);
   }
 
   /* ---------------- transports ---------------- */
@@ -308,7 +308,7 @@
   function penaltySummary(h, seat) {
     if (!h || !h.game) return "";
     var t = h.taken[seat], type = h.game.type;
-    if (type === "koz" || type === "el") return h.tricksWon[seat] + " el";
+    if (type === "koz" || type === "el" || type === "king") return h.tricksWon[seat] + " el";
     if (type === "kupa") return t.filter(function (c) { return K.suit(c) === "H"; }).length + " kupa";
     if (type === "erkek") return t.filter(function (c) { var r = K.rank(c); return r === 11 || r === 13; }).length + " erkek";
     if (type === "kiz") return t.filter(function (c) { return K.rank(c) === 12; }).length + " kız";
@@ -333,11 +333,11 @@
       nextAt: host.nextAt, now: Date.now()
     };
     if (g) {
-      v.handIndex = g.handIndex; v.totals = g.totals; v.results = g.results; v.quotas = g.quotas; v.cezaCount = g.cezaCount; if (!g.id) g.id = code + "-" + Date.now() + "-" + randId(3);
+      v.king = g.king || null; v.handIndex = g.handIndex; v.totals = g.totals; v.results = g.results; v.quotas = g.quotas; v.cezaCount = g.cezaCount; if (!g.id) g.id = code + "-" + Date.now() + "-" + randId(3);
       v.over = g.over; v.gameId = g.id;
     }
     if (h) {
-      v.chooser = h.chooser; v.game = h.game; v.trick = h.trick; v.turn = h.turn; v.trickNo = h.trickNo;
+      v.chooser = h.chooser; v.game = h.game; v.trick = h.trick; v.turn = h.turn; v.trickNo = h.trickNo; v.tricksWon = h.tricksWon;
       v.hand = spectator && watch < 0 ? [] : h.hands[seat]; v.counts = h.hands.map(function (x) { return x.length; });
       v.summary = [0, 1, 2, 3].map(function (s) { return penaltySummary(h, s); });
       v.penCards = [0, 1, 2, 3].map(function (s) {
@@ -400,7 +400,9 @@
     if (!x || typeof x !== "object" || typeof x.id !== "string" || !Array.isArray(x.players) || x.players.length !== 4) return null;
     var ps = x.players.map(function (p) { return p && { name: String(p.name || "?").slice(0, 16), bot: !!p.bot, total: +p.total || 0 }; });
     if (ps.some(function (p) { return !p; })) return null;
-    return { id: x.id.slice(0, 40), at: +x.at || 0, players: ps };
+    var out = { id: x.id.slice(0, 40), at: +x.at || 0, players: ps };
+    if (x.king && x.king.by >= 0 && x.king.by <= 3) { out.king = { by: +x.king.by, success: !!x.king.success, tricks: +x.king.tricks || 0 }; out.guests = Array.isArray(x.guests) ? x.guests.slice(0, 20).map(function (n) { return String(n).slice(0, 16); }) : []; }
+    return out;
   }
   function recMerge(list) {   // returns how many new games were added
     var cur = recLoad(), seen = {}, added = 0;
@@ -413,7 +415,9 @@
     }
     return added;
   }
-  function recWinners(x) { var best = Math.max.apply(null, x.players.map(function (p) { return p.total; })); return x.players.filter(function (p) { return p.total === best; }); }
+  function recWinners(x) {
+    if (x.king) return x.king.success ? [x.players[x.king.by]] : x.players.filter(function (p, i) { return i !== x.king.by; });
+    var best = Math.max.apply(null, x.players.map(function (p) { return p.total; })); return x.players.filter(function (p) { return p.total === best; }); }
   function recKey(n) { return String(n).trim().toLocaleLowerCase("tr"); }
   function recTable() {
     var games = recLoad(), stats = {};
@@ -423,6 +427,11 @@
         if (p.bot) return;
         var k = recKey(p.name), st = stats[k] || (stats[k] = { name: p.name, played: 0, won: 0, lost: 0, pts: 0 });
         st.played++; st.pts += p.total; if (w.indexOf(k) >= 0) st.won++; else st.lost++;
+      });
+      // a successful King beats even the yancılar watching: they go down as a loss too
+      if (x.king && x.king.success) (x.guests || []).forEach(function (n) {
+        var k = recKey(n), st = stats[k] || (stats[k] = { name: n, played: 0, won: 0, lost: 0, pts: 0 });
+        st.played++; st.lost++;
       });
     });
     return { games: games, rows: Object.keys(stats).map(function (k) { return stats[k]; }).sort(function (a, b) { return b.won - a.won || (b.won / b.played) - (a.won / a.played) || b.pts - a.pts; }) };
@@ -457,7 +466,9 @@
   // record a finished game this device saw (as host, player or yancı)
   function recordView(v) {
     if (!isOwner || !v || v.phase !== "over" || !v.over || !v.gameId || !v.totals) return;
-    recMerge([{ id: v.gameId, at: Date.now(), players: v.players.map(function (p, i) { return { name: p ? p.name : "Boş", bot: !p || !!p.bot, total: v.totals[i] }; }) }]);
+    var rec = { id: v.gameId, at: Date.now(), players: v.players.map(function (p, i) { return { name: p ? p.name : "Boş", bot: !p || !!p.bot, total: v.totals[i] }; }) };
+    if (v.king) { rec.king = { by: v.king.by, success: !!v.king.success, tricks: v.king.tricks }; rec.guests = (v.guests || []).map(function (x) { return String(x.name).slice(0, 16); }); }
+    recMerge([rec]);
   }
 
   /* ---------------- CLIENT ---------------- */
@@ -613,6 +624,10 @@
     yl.textContent = gl ? "👀 Yancı: " + v.guests.map(function (x) { return x.name; }).join(", ") : "";
     var gn = clear($("game-name"));
     gn.appendChild(v.game ? gameLabelEl(v.game) : el("span", { text: "Oyun seçiliyor" }));
+    if (v.game && v.game.type === "king" && v.tricksWon) {
+      var kb = v.game.by, km = v.tricksWon[kb], ko = v.tricksWon.reduce(function (a, b) { return a + b; }, 0) - km;
+      gn.appendChild(el("small", { style: "display:block;font-size:12px;font-weight:600;color:#F2D58A", text: nameOf(v, kb) + ": " + km + "/" + K.KING_NEED + " el · diğerleri " + ko + "/" + (14 - K.KING_NEED) }));
+    }
     for (var s = 0; s < 4; s++) plateFill(v, s);
     var myTurn = !v.spectator && v.phase === "play" && v.game && v.turn === v.you && (v.trick || []).length < 4;
     // trick
@@ -677,7 +692,7 @@
         var d = new Date(x.at), old = !x.at, w = recWinners(x).map(function (p) { return p.name; }).join(", ");
         var order = x.players.slice().sort(function (a, b) { return b.total - a.total; });
         return el("div", { style: "background:rgba(0,0,0,.18);border-radius:10px;padding:8px 10px;font-size:13px" }, [
-          el("div", {}, [el("b", { text: "🏆 " + w }), el("span", { cls: "muted", text: "  ·  " + (old ? "eski oyun, tarihi bilinmiyor" : d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })) })]),
+          el("div", {}, [el("b", { text: (x.king ? (x.king.success ? "👑 King · " : "👑 King tutmadı · ") : "") + "🏆 " + w }), el("span", { cls: "muted", text: "  ·  " + (old ? "eski oyun, tarihi bilinmiyor" : d.toLocaleDateString("tr-TR") + " " + d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })) })]),
           el("div", { cls: "muted", text: order.map(function (p) { return p.name + " " + fmt(p.total); }).join(" · ") })
         ]);
       })));
@@ -686,6 +701,7 @@
     panel.appendChild(el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay }));
   }
 
+  var kingPick = false;
   function scoreTable(v) {
     var head = el("tr", {}, [el("th", { text: "#" }), el("th", { text: "Oyun" })].concat(v.players.map(function (p) { return el("th", { text: p ? p.name : "-" }); })));
     var rows = (v.results || []).map(function (r) {
@@ -728,6 +744,17 @@
           return el("button", { cls: "choice koz", onclick: function () { send({ t: "choose", game: a }); } }, [el("span", {}, [K.SUIT_NAME[a.trump] + " ", el("span", { cls: a.trump === "H" || a.trump === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[a.trump] })]), el("small", { text: "Aldığınız her el +50" })]);
         })));
       }
+      panel.appendChild(el("h3", { text: "👑 King", style: "font-size:18px" }));
+      if (!kingPick) {
+        panel.appendChild(el("button", { cls: "choice", style: "width:100%;background:linear-gradient(135deg,#7A1F12,#B23A26);color:#FFF4E0;border-color:#F2B544", onclick: function () { kingPick = true; renderOverlay(v, true); var pn = $("overlay-panel"); pn.scrollTop = pn.scrollHeight; } },
+          ["👑 KING DE", el("small", { style: "color:#F7DFA8", text: "Kozu seçip en az " + K.KING_NEED + " el alın. Alırsanız oyunu bitirip herkesi yenersiniz, alamazsanız yalnız siz yenilirsiniz." })]));
+      } else {
+        panel.appendChild(el("p", { style: "margin:4px 0 8px;color:#F7DFA8", text: "King için kozu seçin. En az " + K.KING_NEED + " el almalısınız; oyun bu elde biter." }));
+        panel.appendChild(el("div", { cls: "choices" }, K.SUITS.map(function (st) {
+          return el("button", { cls: "choice koz", style: "border-color:#F2B544", onclick: function () { kingPick = false; send({ t: "choose", game: { type: "king", trump: st } }); } },
+            [el("span", {}, ["👑 " + K.SUIT_NAME[st] + " ", el("span", { cls: st === "H" || st === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[st] })]), el("small", { text: "King · koz " + K.SUIT_NAME[st] })]);
+        }).concat([el("button", { cls: "btn2", text: "Vazgeç", onclick: function () { kingPick = false; renderOverlay(v, true); } })])));
+      }
       // keep the hand visible on small screens
       panel.style.maxHeight = "58vh";
       return;
@@ -737,8 +764,17 @@
       var last = (v.results || [])[v.results.length - 1];
       if (mode === "over") {
         var order = [0, 1, 2, 3].sort(function (a, b) { return v.totals[b] - v.totals[a]; });
-        panel.appendChild(el("h2", { text: "Oyun bitti" }));
-        panel.appendChild(el("div", { cls: "handsum" }, [].concat.apply([], order.map(function (s, i) {
+        panel.appendChild(el("h2", { text: v.king ? "👑 King!" : "Oyun bitti" }));
+        if (v.king) {
+          var kn = nameOf(v, v.king.by), others = [0, 1, 2, 3].filter(function (x) { return x !== v.king.by; }).map(function (x) { return nameOf(v, x); });
+          var gl = (v.guests || []).map(function (x) { return x.name; });
+          panel.appendChild(el("div", { style: "background:" + (v.king.success ? "linear-gradient(135deg,#7A1F12,#B23A26)" : "rgba(0,0,0,.25)") + ";border:2px solid #F2B544;border-radius:14px;padding:12px 14px;margin:4px 0 10px;line-height:1.5" },
+            v.king.success ? [el("b", { style: "font-size:18px", text: kn + " King yaptı! " + v.king.tricks + " el aldı ve masadaki herkesi yendi." }), el("br"),
+              el("span", { text: "Yenilenler: " + others.join(", ") + (gl.length ? " · yancılar da yenildi: " + gl.join(", ") : "") })]
+            : [el("b", { style: "font-size:18px", text: kn + " King dedi ama yalnızca " + v.king.tricks + " el alabildi." }), el("br"),
+              el("span", { text: "Yalnızca " + kn + " yenildi. " + others.join(", ") + " kazandı." })]));
+        }
+        if (!v.king) panel.appendChild(el("div", { cls: "handsum" }, [].concat.apply([], order.map(function (s, i) {
           return [el("span", { text: (i + 1) + ". " + nameOf(v, s) + (i === 0 ? " 🏆" : "") }), el("b", { cls: v.totals[s] < 0 ? "neg" : "pos", text: fmt(v.totals[s]) })];
         }))));
         panel.appendChild(scoreTable(v));
@@ -807,6 +843,7 @@
         "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
         "Rıfkı seçildiğinde bir oyuncunun elindeki tek kupa as ya da kupa papazsa kartlar yeniden dağıtılır ve oyun yeniden seçilir; Rıfkı hakkı harcanmış sayılmaz.",
+        "👑 King: oyun seçme sırası gelen oyuncu \"King de\" diyebilir. Kozu kendisi seçer ve en az 11 el almak zorundadır. Alırsa oyun o anda biter, o kazanır ve masadaki herkes yenilir; o sırada masada olan yancılar da yenilenler listesine yazılır. Alamazsa (diğerleri 3 el alınca) oyun yine biter ama yalnızca King diyen yenilir. King hak saymaz, ilk ellerde de denebilir.",
         "Yancılar oyun oynamaz; bir oyuncu seçip \"Elini gör\" ile onun kartlarını görebilirler; bu seçim el boyunca değişmez, her yeni elde yeniden seçilir.",
         "Cezalı kartların hepsi çıkınca el erken biter."
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });
@@ -1099,6 +1136,22 @@
 
   function maybeSplash(v) {
     if (v.game && v.game.type === "kupa" && v.phase === "play") return maybeDancer(v);
+    if (v.game && v.game.type === "king" && v.phase === "play") {
+      var kk = v.code + ":" + v.handIndex + ":king";
+      if (splashDone[kk] || (v.trick || []).length || v.trickNo) { splashDone[kk] = true; return; }
+      splashDone[kk] = true;
+      var ks = $("splash");
+      ks.querySelector(".splash-t").textContent = "👑 KING!";
+      ks.querySelector("img").style.display = "none";
+      var sub = ks.querySelector(".splash-s");
+      sub.textContent = (v.game.by === v.you && !v.spectator ? "Siz" : nameOf(v, v.game.by)) + " King dedi · Koz " + K.SUIT_NAME[v.game.trump] + " " + K.SUIT_SYMBOL[v.game.trump] + " · en az " + K.KING_NEED + " el";
+      sub.classList.remove("hidden");
+      ks.setAttribute("aria-label", "King");
+      ks.classList.remove("hidden");
+      clearTimeout(ks._t);
+      ks._t = setTimeout(function () { ks.classList.add("hidden"); }, 3500);
+      return;
+    }
     var st = v.game && SPLASH[v.game.type];
     if (!st || v.phase !== "play") return;
     var key = v.code + ":" + v.handIndex;
@@ -1106,7 +1159,7 @@
     splashDone[key] = true;
     if ((v.trick || []).length || v.trickNo) return; // joined mid-hand: no splash
     var s = $("splash");
-    s.querySelector(".splash-t").textContent = st.title; s.querySelector("img").src = st.img; s.setAttribute("aria-label", st.label);
+    s.querySelector(".splash-t").textContent = st.title; s.querySelector("img").src = st.img; s.querySelector("img").style.display = ""; s.querySelector(".splash-s").classList.add("hidden"); s.setAttribute("aria-label", st.label);
     s.classList.remove("hidden");
     clearTimeout(s._t);
     s._t = setTimeout(function () { s.classList.add("hidden"); }, 3000);
