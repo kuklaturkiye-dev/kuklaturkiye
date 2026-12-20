@@ -624,6 +624,10 @@
     yl.textContent = gl ? "👀 Yancı: " + v.guests.map(function (x) { return x.name; }).join(", ") : "";
     var gn = clear($("game-name"));
     gn.appendChild(v.game ? gameLabelEl(v.game) : el("span", { text: "Oyun seçiliyor" }));
+    if (v.handIndex === 0 && !v.game && v.phase === "play" && !firstNote[v.gameId]) {
+      firstNote[v.gameId] = true;
+      toast("♦2 " + (v.chooser === v.you && !v.spectator ? "sizde: ilk oyunu siz seçiyorsunuz." : nameOf(v, v.chooser) + " adlı oyuncuda: ilk oyunu o seçiyor."));
+    }
     if (v.game && v.game.type === "king" && v.tricksWon) {
       var kb = v.game.by, km = v.tricksWon[kb], ko = v.tricksWon.reduce(function (a, b) { return a + b; }, 0) - km;
       gn.appendChild(el("small", { style: "display:block;font-size:12px;font-weight:600;color:#F2D58A", text: nameOf(v, kb) + ": " + km + "/" + K.KING_NEED + " el · diğerleri " + ko + "/" + (14 - K.KING_NEED) }));
@@ -701,7 +705,7 @@
     panel.appendChild(el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay }));
   }
 
-  var kingPick = false;
+  var kingPick = false, firstNote = {};
   function scoreTable(v) {
     var head = el("tr", {}, [el("th", { text: "#" }), el("th", { text: "Oyun" })].concat(v.players.map(function (p) { return el("th", { text: p ? p.name : "-" }); })));
     var rows = (v.results || []).map(function (r) {
@@ -836,7 +840,7 @@
       panel.appendChild(el("h2", { text: "Kurallar" }));
       [
         "4 kişi, 52 kart, her ele 13'er kart. Toplam 20 el oynanır.",
-        "Her elin sahibi elini gördükten sonra oyunu seçer. Her oyuncu 2 koz ve 3 ceza seçer; her ceza oyunu en fazla 2 kez oynanır. İlk 4 elde koz seçilemez.",
+        "İlk oyunu, ilk dağıtımda karo 2 (♦2) kimde çıkarsa o seçer; sonra seçim sırası sırayla bir sonraki oyuncuya geçer. Her elin sahibi elini gördükten sonra oyunu seçer. Her oyuncu 2 koz ve 3 ceza seçer; her ceza oyunu en fazla 2 kez oynanır. İlk 4 elde koz seçilemez.",
         "Cezalar: El Almaz (her el −50), Kupa Almaz (her kupa −30), Erkek Almaz (her papaz ve vale −60), Kız Almaz (her kız −100), Rıfkı (kupa papazı −320), Son İki (son iki elin her biri −180).",
         "Koz: Aldığınız her el +50. Koz açılmadan koz ile başlanamaz.",
         "Yerdeki renkten kartınız varsa onu atmak zorundasınız.",

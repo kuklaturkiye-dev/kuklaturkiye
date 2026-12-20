@@ -69,7 +69,12 @@
     g.handIndex += 1;
     var deck = shuffle(newDeck(), rnd);
     var hands = [0, 1, 2, 3].map(function (i) { return sortHand(deck.slice(i * 13, i * 13 + 13)); });
-    var chooser = g.handIndex % 4;
+    // house rule: whoever holds the 2 of diamonds in the first deal chooses first; the turn then goes round
+    if (g.handIndex === 0) {
+      g.firstChooser = 0;
+      for (var i = 0; i < 4; i++) if (hands[i].indexOf("D2") >= 0) g.firstChooser = i;
+    } else if (g.firstChooser === undefined) g.firstChooser = 0;   // a game saved before this rule keeps its old order
+    var chooser = (g.firstChooser + g.handIndex) % 4;
     g.hand = {
       chooser: chooser,
       game: null,
