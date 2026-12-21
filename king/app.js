@@ -36,7 +36,7 @@
       if (k === "text") e.textContent = attrs[k];
       else if (k === "cls") e.className = attrs[k];
       else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
-      else e.setAttribute(k, attrs[k]);
+      else if (attrs[k] != null) e.setAttribute(k, attrs[k]);
     });
     (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return e;
@@ -247,9 +247,22 @@
   function hostAction(seat, m, conn) {
     var g = host.g;
     try {
-      if (m.t === "choose") {
+      if (m.t === "hold") {
+        // "Dur": a player who is not choosing stops the choice for a while to look at their cards and decide on King
+        if (host.phase !== "play" || !g.hand || g.hand.game || seat === g.hand.chooser || holdActive()) return;
+        host.holdUsed = host.holdUsed && host.holdUsed.hand === g.handIndex ? host.holdUsed : { hand: g.handIndex, seats: {} };
+        if (host.holdUsed.seats[seat]) throw new Error("Bu elde Dur hakkınızı kullandınız.");
+        host.holdUsed.seats[seat] = true;
+        host.hold = { seat: seat, hand: g.handIndex, until: Date.now() + HOLD_MS };
+      } else if (m.t === "release") {
+        if (!host.hold || host.hold.seat !== seat) return;
+        host.hold = null;
+      } else if (m.t === "choose") {
         if (host.phase !== "play" || !g.hand || g.hand.game) return;
+        if (holdActive() && m.game && m.game.type !== "king" && seat !== host.hold.seat)
+          throw new Error((host.players[host.hold.seat] ? host.players[host.hold.seat].name : "Bir oyuncu") + " elini inceliyor, King diyebilir. Biraz bekleyin.");
         K.chooseGame(g, seat, m.game);
+        host.hold = null;
       } else if (m.t === "voice") {
         host.players[seat].voice = m.peerId ? String(m.peerId).slice(0, 80) : null;
         host.players[seat].muted = !!m.muted;
@@ -279,10 +292,18 @@
     }, LOCAL ? 500 : 1400);
   }
 
+  var HOLD_MS = 15000;
+  function holdActive() {
+    var g = host.g, hd = host.hold;
+    return !!(hd && g && g.hand && !g.hand.game && hd.hand === g.handIndex && Date.now() < hd.until);
+  }
   function hostChanged() {
     var g = host.g;
     clearTimeout(host.timers.bot);
     clearTimeout(host.timers.next);
+    clearTimeout(host.timers.hold);
+    if (host.hold && !holdActive()) host.hold = null;
+    if (host.hold) host.timers.hold = setTimeout(function () { host.hold = null; hostChanged(); }, Math.max(0, host.hold.until - Date.now()) + 20);
     if (host.phase === "handEnd") {
       host.timers.next = setTimeout(function () {
         K.startHand(host.g); host.phase = "play"; hostChanged();
@@ -290,7 +311,7 @@
     }
     if (host.phase === "play" && g && g.hand && !g.hand.done) {
       var h = g.hand, delay = LOCAL ? 60 : 800;
-      if (!h.game && host.players[h.chooser] && host.players[h.chooser].bot) {
+      if (!h.game && host.players[h.chooser] && host.players[h.chooser].bot && !host.hold) {
         host.timers.bot = setTimeout(function () { hostAction(h.chooser, { t: "choose", game: K.botChoose(g, h.chooser) }); }, delay + 400);
       } else if (h.game && h.trick.length < 4 && h.turn >= 0 && host.players[h.turn] && host.players[h.turn].bot) {
         host.timers.bot = setTimeout(function () { hostAction(h.turn, { t: "play", card: K.botPlay(g, h.turn) }); }, delay);
@@ -330,7 +351,9 @@
       guests: Object.keys(host.guests).map(function (k) { var x = host.guests[k]; return { key: x.key, name: x.name, voice: x.voice, muted: x.muted }; }),
       players: host.players.map(function (p) { return p && { name: p.name, bot: !!p.bot, connected: p.bot || !!p.connected, voice: p.voice || null, muted: !!p.muted }; }),
       free: [0, 1, 2, 3].map(function (i) { return seatFree(i); }),
-      nextAt: host.nextAt, now: Date.now()
+      nextAt: host.nextAt, now: Date.now(),
+      hold: holdActive() ? { seat: host.hold.seat, left: host.hold.until - Date.now() } : null,
+      holdUsed: !!(host.holdUsed && host.g && host.holdUsed.hand === host.g.handIndex && host.holdUsed.seats[seat])
     };
     if (g) {
       v.king = g.king || null; v.handIndex = g.handIndex; v.totals = g.totals; v.results = g.results; v.quotas = g.quotas; v.cezaCount = g.cezaCount; if (!g.id) g.id = code + "-" + Date.now() + "-" + randId(3);
@@ -507,7 +530,7 @@
     });
   }
   function send(m) {
-    if (role === "host") { if (m.t === "choose" || m.t === "play" || m.t === "voice") hostAction(0, m); return; }
+    if (role === "host") { if (m.t === "choose" || m.t === "play" || m.t === "voice" || m.t === "hold" || m.t === "release") hostAction(0, m); return; }
     if (client && client.conn) client.conn.send(m); else toast("Bağlantı yok, yeniden bağlanılıyor…");
   }
 
@@ -645,8 +668,22 @@
       else if (v.phase === "play" && myTurn) msg = "Sıra sizde";
       tr.appendChild(el("div", { cls: "msg", text: msg }));
       // King can be declared by anyone while the game is being chosen, not only by the chooser
-      if (v.phase === "play" && !v.game && !v.spectator && v.chooser !== v.you)
-        tr.appendChild(el("button", { cls: "btn2", style: "margin-top:8px;background:linear-gradient(135deg,#7A1F12,#B23A26);color:#FFF4E0;border:2px solid #F2B544;font-weight:700", text: "👑 King de", onclick: function () { openOverlay("king"); } }));
+      if (v.phase === "play" && !v.game && !v.spectator && v.chooser !== v.you) {
+        var kingBtn = el("button", { cls: "btn2", style: "background:linear-gradient(135deg,#7A1F12,#B23A26);color:#FFF4E0;border:2px solid #F2B544;font-weight:700", text: "👑 King de", onclick: function () { openOverlay("king"); } });
+        var row = el("div", { style: "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px" });
+        if (v.hold && v.hold.seat === v.you) {
+          row.appendChild(kingBtn);
+          row.appendChild(el("button", { cls: "btn2", style: "font-weight:700", text: "▶ Devam (King demiyorum)", onclick: function () { send({ t: "release" }); } }));
+          tr.appendChild(el("div", { cls: "msg", style: "font-size:14px" }, ["Oyun seçimini durdurdunuz. Elinize bakın: ", el("b", { cls: "hold-left" }), " sn"]));
+        } else if (v.hold) {
+          row.appendChild(kingBtn);
+          tr.appendChild(el("div", { cls: "msg", style: "font-size:14px" }, ["✋ " + nameOf(v, v.hold.seat) + " elini inceliyor, King diyebilir… ", el("b", { cls: "hold-left" }), " sn"]));
+        } else {
+          if (!v.holdUsed) row.appendChild(el("button", { cls: "btn2", style: "font-weight:700;border:2px solid #F2B544", text: "✋ Dur", title: "Oyun seçimini durdur, elime bakıp King diyeyim mi karar vereyim", onclick: function () { send({ t: "hold" }); } }));
+          row.appendChild(kingBtn);
+        }
+        tr.appendChild(row);
+      }
     }
     // hand: one row, or two rows on phones
     var hand = clear($("hand"));
@@ -676,7 +713,16 @@
       hand.appendChild(row);
     });
     autoPlay(v, myTurn, legal);
+    if (v.hold) { holdEnd = Date.now() + v.hold.left; tickHold(); }
   }
+
+  /* "Dur" countdown */
+  var holdEnd = 0;
+  function tickHold() {
+    var left = Math.max(0, Math.ceil((holdEnd - Date.now()) / 1000));
+    Array.prototype.forEach.call(document.querySelectorAll(".hold-left"), function (n) { n.textContent = String(left); });
+  }
+  setInterval(tickHold, 250);
 
   /* only one card can be played: it is played for you after a short moment */
   var auto = { key: null, timer: null };
@@ -763,6 +809,8 @@
     if (mode === "choose") {
       var q = v.quotas[v.you];
       panel.appendChild(el("h2", { text: "Oyunu seçin" }));
+      var held = v.hold && v.hold.seat !== v.you;
+      if (held) panel.appendChild(el("p", { style: "background:rgba(0,0,0,.3);border:2px solid #F2B544;border-radius:10px;padding:8px 10px;color:#FFE3A0;font-weight:700", }, ["✋ " + nameOf(v, v.hold.seat) + " \"Dur\" dedi: elini inceliyor, King diyebilir. Bekleyin: ", el("b", { cls: "hold-left" }), " sn. Siz de King diyebilirsiniz."]));
       panel.appendChild(el("p", { cls: "muted", text: "Elinize bakıp seçin. Kalan hakkınız: " + q.koz + " koz, " + q.ceza + " ceza." }));
       var cez = v.available.filter(function (a) { return a.type !== "koz"; });
       var koz = v.available.filter(function (a) { return a.type === "koz"; });
@@ -770,13 +818,13 @@
         panel.appendChild(el("h3", { text: "Ceza", style: "font-size:18px" }));
         panel.appendChild(el("div", { cls: "choices" }, cez.map(function (a) {
           var used = v.cezaCount[a.type];
-          return el("button", { cls: "choice", onclick: function () { send({ t: "choose", game: a }); } }, [K.GAME_NAME[a.type], el("small", { text: K.GAME_HINT[a.type] }), el("small", { text: (2 - used) + " hak kaldı" })]);
+          return el("button", { cls: "choice", disabled: held || null, style: held ? "opacity:.45" : null, onclick: function () { send({ t: "choose", game: a }); } }, [K.GAME_NAME[a.type], el("small", { text: K.GAME_HINT[a.type] }), el("small", { text: (2 - used) + " hak kaldı" })]);
         })));
       }
       if (koz.length) {
         panel.appendChild(el("h3", { text: "Koz", style: "font-size:18px" }));
         panel.appendChild(el("div", { cls: "choices" }, koz.map(function (a) {
-          return el("button", { cls: "choice koz", onclick: function () { send({ t: "choose", game: a }); } }, [el("span", {}, [K.SUIT_NAME[a.trump] + " ", el("span", { cls: a.trump === "H" || a.trump === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[a.trump] })]), el("small", { text: "Aldığınız her el +50" })]);
+          return el("button", { cls: "choice koz", disabled: held || null, style: held ? "opacity:.45" : null, onclick: function () { send({ t: "choose", game: a }); } }, [el("span", {}, [K.SUIT_NAME[a.trump] + " ", el("span", { cls: a.trump === "H" || a.trump === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[a.trump] })]), el("small", { text: "Aldığınız her el +50" })]);
         })));
       }
       panel.appendChild(el("h3", { text: "👑 King", style: "font-size:18px" }));
@@ -878,7 +926,7 @@
         "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz. Erkek Almaz'da yere o renkten bir as ya da kız atıldığında, elinizdeki o renkten papaz ya da vale o eli alamayacaksa (yenecekse) onu atmak zorundasınız: as atıldıysa papaz ya da vale, kız atıldıysa vale. Kızın üstüne papaz atmak zorunlu değildir.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
         "Rıfkı seçildiğinde bir oyuncunun elindeki tek kupa as ya da kupa papazsa kartlar yeniden dağıtılır ve oyun yeniden seçilir; Rıfkı hakkı harcanmış sayılmaz.",
-        "👑 King: oyun seçilirken masadaki her oyuncu, seçme sırası kendisinde olsun olmasın, \"King de\" diyebilir. İlk eli King diyen açar. Kozu kendisi seçer ve en az 11 el almak zorundadır. Alırsa oyun o anda biter, o kazanır ve masadaki herkes yenilir; o sırada masada olan yancılar da yenilenler listesine yazılır. Alamazsa (diğerleri 3 el alınca) oyun yine biter ama yalnızca King diyen yenilir. King hak saymaz, ilk ellerde de denebilir.",
+        "👑 King: oyun seçilirken masadaki her oyuncu, seçme sırası kendisinde olsun olmasın, \"King de\" diyebilir. İlk eli King diyen açar. Seçme sırası sizde değilse \"✋ Dur\" ile seçimi en fazla 15 saniye durdurup elinize bakabilirsiniz (her elde bir kez). Kozu kendisi seçer ve en az 11 el almak zorundadır. Alırsa oyun o anda biter, o kazanır ve masadaki herkes yenilir; o sırada masada olan yancılar da yenilenler listesine yazılır. Alamazsa (diğerleri 3 el alınca) oyun yine biter ama yalnızca King diyen yenilir. King hak saymaz, ilk ellerde de denebilir.",
         "Yancılar oyun oynamaz; bir oyuncu seçip \"Elini gör\" ile onun kartlarını görebilirler; bu seçim el boyunca değişmez, her yeni elde yeniden seçilir.",
         "Cezalı kartların hepsi çıkınca el erken biter."
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });
