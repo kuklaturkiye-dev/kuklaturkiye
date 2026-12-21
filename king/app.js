@@ -672,6 +672,23 @@
       });
       hand.appendChild(row);
     });
+    autoPlay(v, myTurn, legal);
+  }
+
+  /* only one card can be played: it is played for you after a short moment */
+  var auto = { key: null, timer: null };
+  function autoPlay(v, myTurn, legal) {
+    var key = myTurn && legal.length === 1 ? [v.gameId, v.handIndex, v.trickNo, (v.trick || []).length, legal[0]].join("|") : null;
+    if (key === auto.key) return;
+    clearTimeout(auto.timer); auto.key = key;
+    if (!key) return;
+    var card = legal[0];
+    auto.timer = setTimeout(function () {
+      if (auto.key !== key) return;
+      send({ t: "play", card: card });
+    }, 900);
+    var m = document.querySelector("#trick .msg");
+    if (m) m.textContent = "Tek seçeneğiniz var, otomatik atılıyor…";
   }
 
   var overlayMode = null, shownMode = null;
@@ -844,7 +861,7 @@
         "Cezalar: El Almaz (her el −50), Kupa Almaz (her kupa −30), Erkek Almaz (her papaz ve vale −60), Kız Almaz (her kız −100), Rıfkı (kupa papazı −320), Son İki (son iki elin her biri −180).",
         "Koz: Aldığınız her el +50. Koz açılmadan koz ile başlanamaz.",
         "Yerdeki renkten kartınız varsa onu atmak zorundasınız.",
-        "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz.",
+        "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz. Erkek Almaz'da yere bir as ya da kız atıldığında elinizde o renkten papaz ya da vale varsa onu atmak zorundasınız.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
         "Rıfkı seçildiğinde bir oyuncunun elindeki tek kupa as ya da kupa papazsa kartlar yeniden dağıtılır ve oyun yeniden seçilir; Rıfkı hakkı harcanmış sayılmaz.",
         "👑 King: oyun seçme sırası gelen oyuncu \"King de\" diyebilir. Kozu kendisi seçer ve en az 11 el almak zorundadır. Alırsa oyun o anda biter, o kazanır ve masadaki herkes yenilir; o sırada masada olan yancılar da yenilenler listesine yazılır. Alamazsa (diğerleri 3 el alınca) oyun yine biter ama yalnızca King diyen yenilir. King hak saymaz, ilk ellerde de denebilir.",

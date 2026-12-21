@@ -186,6 +186,12 @@
           if (higher.length) return higher;
         }
       }
+      // house rule (Erkek Almaz): once the ace or the queen of the led suit is on the trick,
+      // a player holding the king or jack of that suit must play one of them
+      if (type === "erkek" && h.trick.some(function (p) { return p.card === led + "14" || p.card === led + "12"; })) {
+        var men = follow.filter(function (c) { return rank(c) === 11 || rank(c) === 13; });
+        if (men.length) return men;
+      }
       return follow;
     }
     if (trumpGame(type)) {
