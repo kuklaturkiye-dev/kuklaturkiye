@@ -37,10 +37,12 @@ svg#stage.drag{cursor:grabbing}
   <span class="sp"></span>
   <a class="btn" href="../eslestirme/" style="text-decoration:none;min-width:0">🃏 Eşleştirme</a>
   <a class="btn" href="../ibis-oyunu/" style="text-decoration:none;min-width:0">🎤 İbiş Oyunu</a>
+  <a class="btn" id="swap" style="text-decoration:none;min-width:0" href="?kukla=cizim">🎨 Çizim İbiş</a>
   <button class="btn" id="sound" style="min-width:0">🔊 Ses</button>
 </div>
 <h1>İpli Kukla Oynat</h1>
 <p class="lead">Kumanda çubuğunu tutup sürükle, İbiş'i sahnede gezdir! Aşağıdaki düğmelerle elini, ayağını oynat.</p>
+<p class="lead" id="who" style="margin-top:-6px;font-size:13px;color:#B9A88A">Sahnedeki İbiş, Serkan Bilgin'in yaptığı ipli kukladır.</p>
 <div class="stagewrap">
 <svg id="stage" viewBox="0 0 1000 640" role="img" aria-label="Kukla sahnesi: İbiş ipli kuklası">
   <defs>
@@ -83,6 +85,8 @@ svg#stage.drag{cursor:grabbing}
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg", $ = function (id) { return document.getElementById(id); };
+  // two puppets: Serkan Bilgin's own İbiş (photo, the default) and the drawn one
+  var PHOTO = new URLSearchParams(location.search).get("kukla") !== "cizim";
   var stage = $("stage"), FLOOR = 566, G = 0.55, DAMP = 0.985;
 
   /* ---------- the puppet's skeleton: points joined by sticks (Verlet physics) ---------- */
@@ -90,6 +94,13 @@ svg#stage.drag{cursor:grabbing}
   function pt(n, x, y) { P[n] = { x: x, y: y, px: x, py: y, pin: false }; }
   // rest pose, relative to the neck at (500, 250)
   var X = 500, Y = 274;   // feet resting on the stage floor
+  // joints of the photographed puppet, in photo pixels
+  var PJ = { head: [545, 280], neck: [505, 440], hip: [497, 820], shL: [360, 540], shR: [650, 530], elL: [320, 750], elR: [735, 750],
+             haL: [395, 778], haR: [820, 800], hpL: [415, 825], hpR: [580, 825], knL: [408, 988], knR: [580, 988], ftL: [415, 1250], ftR: [530, 1250] };
+  var PS = 0.36, POX = 500 - 497 * PS, POY = 564 - 1250 * PS, HATTOP = [550, 105];
+  if (PHOTO) {
+    Object.keys(PJ).forEach(function (n) { pt(n, POX + PJ[n][0] * PS, POY + PJ[n][1] * PS); });
+  } else {
   pt("head", X, Y - 58); pt("neck", X, Y); pt("hip", X, Y + 122);
   pt("shL", X - 42, Y + 10); pt("shR", X + 42, Y + 10);
   pt("elL", X - 50, Y + 78); pt("elR", X + 50, Y + 78);
@@ -97,6 +108,7 @@ svg#stage.drag{cursor:grabbing}
   pt("hpL", X - 22, Y + 124); pt("hpR", X + 22, Y + 124);
   pt("knL", X - 25, Y + 206); pt("knR", X + 25, Y + 206);
   pt("ftL", X - 26, Y + 290); pt("ftR", X + 26, Y + 290);
+  }
   function stick(a, b, k) { var dx = P[a].x - P[b].x, dy = P[a].y - P[b].y; sticks.push({ a: a, b: b, len: Math.hypot(dx, dy), k: k || 1 }); }
   // the body is one stiff block
   ["neck-hip", "shL-neck", "shR-neck", "shL-shR", "shL-hip", "shR-hip", "hpL-hip", "hpR-hip", "hpL-hpR", "hpL-neck", "hpR-neck", "hpL-shL", "hpR-shR", "shL-hpR", "shR-hpL"]
@@ -209,9 +221,25 @@ svg#stage.drag{cursor:grabbing}
     '<path d="M-22 -56 C-6 -62 14 -60 28 -54" stroke="#F2B544" stroke-width="4" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>' +
     '<circle cx="28" cy="-130" r="10" fill="#F2B544" stroke="' + INK + '" stroke-width="3"/><path d="M28 -120 L22 -100 M28 -120 L32 -98 M28 -120 L27 -96" stroke="#F2B544" stroke-width="3"/>' +
     "</g>";
+  // photo parts: [x, y, width, height] of each cut-out in photo pixels, and the bone it rides on
+  var PP = { legUL: [313, 800, 187, 195, "hpL", "knL"], legLL: [320.5, 980, 152, 294, "knL", "ftL"], legUR: [495, 800, 159, 195, "hpR", "knR"], legLR: [491, 980, 156, 300, "knR", "ftR"],
+             torso: [345.5, 450, 335, 375, "neck", "hip"], head: [422, 101.5, 257, 349, "neck", "head"],
+             armUL: [249, 528, 125, 248, "shL", "elL"], armLL: [283, 716.5, 189, 166, "elL", "haL"], armUR: [654.5, 518.5, 109, 262, "shR", "elR"], armLR: [693, 725, 140, 181, "elR", "haR"] };
+  if (PHOTO) {
+    ["legUL", "legLL", "legUR", "legLR", "torso", "head", "armUL", "armLL", "armUR", "armLR"].forEach(function (k) {
+      var q = PP[k]; g(k, '<image href="img/serkan/' + k + '.webp" x="' + q[0] + '" y="' + q[1] + '" width="' + q[2] + '" height="' + q[3] + '" preserveAspectRatio="none"/>');
+    });
+  } else {
   g("legUL", LEG_UP); g("legLL", LEG_LO); g("legUR", LEG_UP); g("legLR", LEG_LO);
   g("torso", TORSO); g("head", HEAD);
   g("armUL", ARM_UP); g("armLL", ARM_LO); g("armUR", ARM_UP); g("armLR", ARM_LO);
+  }
+  // move a photo part so that its bone in the photo lies on the bone of the moving skeleton
+  function placePhoto(k) {
+    var q = PP[k], A = P[q[4]], B = P[q[5]], a0 = PJ[q[4]], b0 = PJ[q[5]];
+    var ang = Math.atan2(B.y - A.y, B.x - A.x) - Math.atan2(b0[1] - a0[1], b0[0] - a0[0]);
+    parts[k].setAttribute("transform", "translate(" + A.x.toFixed(1) + " " + A.y.toFixed(1) + ") rotate(" + (ang * 180 / Math.PI).toFixed(2) + ") scale(" + PS + ") translate(" + (-a0[0]) + " " + (-a0[1]) + ")");
+  }
 
   function place(id, a, b, flipX) {
     var A = P[a], B = P[b], ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI - 90;
@@ -225,6 +253,7 @@ svg#stage.drag{cursor:grabbing}
   strings.forEach(function (s) { var l = document.createElementNS(NS, "path"); strG.appendChild(l); lines[s.n] = l; });
 
   function draw() {
+    if (PHOTO) { Object.keys(PP).forEach(placePhoto); drawRest(); return; }
     place("legUL", "hpL", "knL"); place("legLL", "knL", "ftL", facing < 0); place("legUR", "hpR", "knR"); place("legLR", "knR", "ftR", facing < 0);
     var N = P.neck, H = P.hip, ang = Math.atan2(H.y - N.y, H.x - N.x) * 180 / Math.PI - 90;
     parts.torso.setAttribute("transform", "translate(" + N.x.toFixed(1) + " " + N.y.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")");
@@ -233,13 +262,22 @@ svg#stage.drag{cursor:grabbing}
     place("armUL", "shL", "elL"); place("armLL", "elL", "haL"); place("armUR", "shR", "elR"); place("armLR", "elR", "haR");
     // the eyes follow where the puppet is going
     var look = Math.max(-3, Math.min(3, bar.vx * 0.8));
-    $("eyeL").setAttribute("cx", -14 + look); $("eyeR").setAttribute("cx", 16 + look);
+    if ($("eyeL")) { $("eyeL").setAttribute("cx", -14 + look); $("eyeR").setAttribute("cx", 16 + look); }
+    drawRest();
+  }
+  function headTop() {
+    if (!PHOTO) return { x: P.head.x, y: P.head.y - 120 };
+    var n = P.neck, h = P.head, a = Math.atan2(h.y - n.y, h.x - n.x) - Math.atan2(PJ.head[1] - PJ.neck[1], PJ.head[0] - PJ.neck[0]);
+    var dx = (HATTOP[0] - PJ.head[0]) * PS, dy = (HATTOP[1] - PJ.head[1]) * PS;
+    return { x: h.x + dx * Math.cos(a) - dy * Math.sin(a), y: h.y + dx * Math.sin(a) + dy * Math.cos(a) };
+  }
+  function drawRest() {
     $("barRot").setAttribute("transform", "translate(" + bar.x.toFixed(1) + " " + bar.y.toFixed(1) + ") rotate(" + (bar.tilt * 180 / Math.PI).toFixed(1) + ")");
     strings.forEach(function (s) {
       var a = anchor(s.n), p = P[s.n], d = Math.hypot(p.x - a.x, p.y - a.y), sag = Math.max(0, s.len - d) * 0.5;
       var mx = (a.x + p.x) / 2 + sag * 0.3, my = (a.y + p.y) / 2 + sag;
-      var py = s.n === "head" ? p.y - 120 : p.y;   // the head string is tied to the top of the hat
-      lines[s.n].setAttribute("d", "M" + a.x.toFixed(1) + " " + a.y.toFixed(1) + " Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + p.x.toFixed(1) + " " + py.toFixed(1));
+      var end = s.n === "head" ? headTop() : p;   // the head string is tied to the top of the hat
+      lines[s.n].setAttribute("d", "M" + a.x.toFixed(1) + " " + a.y.toFixed(1) + " Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + end.x.toFixed(1) + " " + end.y.toFixed(1));
     });
     var sh = $("shadow"); sh.setAttribute("cx", ((P.ftL.x + P.ftR.x) / 2).toFixed(1));
     var air = Math.max(0, FLOOR - Math.max(P.ftL.y, P.ftR.y)); sh.setAttribute("rx", Math.max(30, 90 - air * 0.4)); sh.setAttribute("opacity", Math.max(0.08, 0.28 - air * 0.002));
@@ -310,6 +348,8 @@ svg#stage.drag{cursor:grabbing}
   function soundUI() { $("sound").textContent = sound ? "🔊 Ses" : "🔇 Ses kapalı"; }
   $("sound").addEventListener("click", function () { sound = !sound; try { localStorage.setItem("kukla-ses", sound ? "1" : "0"); } catch (e) { } soundUI(); });
   soundUI();
+  if (!PHOTO) $("who").style.display = "none";
+  if (!PHOTO) { $("swap").textContent = "🎭 Serkan Bilgin'in İbiş'i"; $("swap").href = "?"; }
 
   /* ---------- İbiş talks: the mouth follows the child's voice ---------- */
   var mic = { on: false, an: null, buf: null, stream: null, level: 0 };
@@ -339,7 +379,7 @@ svg#stage.drag{cursor:grabbing}
       open = mic.level;
       if (open > 0.25) { P.head.y -= open * 0.9; }   // a little nod while talking
     }
-    var m = $("mouth"), lo = 33 + open * 16;
+    var m = $("mouth"); if (!m) return;
     m.setAttribute("d", "M-10 31 Q0 " + (38 + open * 14).toFixed(1) + " 10 31 Q0 " + (open > 0.05 ? 29 : 33) + " -10 31 Z");
   }
 
