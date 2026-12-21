@@ -51,6 +51,7 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
 <svg id="stage" viewBox="0 0 800 560" role="img" aria-label="Kukla paravanı ve İbiş el kuklası">
   <defs>
     <radialGradient id="back" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2B5AA6"/><stop offset=".7" stop-color="#1E2F5C"/><stop offset="1" stop-color="#121B36"/></radialGradient>
+    <linearGradient id="woodhand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2B27A"/><stop offset=".5" stop-color="#C98E52"/><stop offset="1" stop-color="#9A6433"/></linearGradient>
     <radialGradient id="skin" cx="42%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE6CC"/><stop offset="1" stop-color="#E9B487"/></radialGradient>
     <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E1E14"/><stop offset=".5" stop-color="#C0392B"/><stop offset="1" stop-color="#8E1E14"/></linearGradient>
     <linearGradient id="booth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C0392B"/><stop offset="1" stop-color="#7A1F12"/></linearGradient>
@@ -62,8 +63,6 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
   <path d="M120 120 C 200 90 260 140 330 110 M480 100 C 560 70 620 120 700 90" stroke="#FFF4E0" stroke-width="2" opacity=".12" fill="none"/>
   <!-- the puppet -->
   <g id="ibis" transform="translate(400 330)">
-    <g id="armL"><path d="M-74 40 C-104 30 -120 0 -116 -26" stroke="url(#cloth)" stroke-width="30" stroke-linecap="round" fill="none"/><circle cx="-116" cy="-34" r="17" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/><path d="M-124 -40 Q-116 -46 -108 -40" stroke="#2A1A10" stroke-width="2.5" fill="none"/></g>
-    <g id="armR"><path d="M74 40 C104 30 120 0 116 -26" stroke="url(#cloth)" stroke-width="30" stroke-linecap="round" fill="none"/><circle cx="116" cy="-34" r="17" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/><path d="M108 -40 Q116 -46 124 -40" stroke="#2A1A10" stroke-width="2.5" fill="none"/></g>
     <!-- glove body -->
     <path d="M-82 160 C-92 90 -86 40 -60 18 C-30 0 30 0 60 18 C86 40 92 90 82 160 Z" fill="url(#cloth)" stroke="#2A1A10" stroke-width="3"/>
     <path d="M-60 18 C-30 46 30 46 60 18" fill="none" stroke="#F2B544" stroke-width="7"/>
@@ -93,6 +92,10 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
       <path d="M-34 -150 C-10 -158 18 -156 40 -146" stroke="#F2B544" stroke-width="5" fill="none" stroke-dasharray="1 8" stroke-linecap="round"/>
       <g id="tassel"><circle cx="38" cy="-240" r="12" fill="#F2B544" stroke="#2A1A10" stroke-width="3"/><path d="M38 -228 L30 -204 M38 -228 L40 -202 M38 -228 L48 -206" stroke="#F2B544" stroke-width="4" stroke-linecap="round"/></g>
     </g>
+    <g id="armL"><path d="M-74 40 C-104 30 -120 0 -116 -22" stroke="url(#cloth)" stroke-width="30" stroke-linecap="round" fill="none"/><path d="M-130 -20 H-102" stroke="#F2B544" stroke-width="6"/><g transform="translate(0 4)"><path d="M-128 -30 C-132 -52 -122 -62 -112 -60 C-104 -58 -100 -50 -100 -40 L-98 -22 C-104 -16 -122 -16 -128 -30 Z" fill="url(#woodhand)" stroke="#2A1A10" stroke-width="3"/><path d="M-118 -56 L-118 -44 M-110 -57 L-110 -44" stroke="#7A4E26" stroke-width="2"/><path d="M-100 -40 C-94 -42 -92 -34 -98 -30" fill="url(#woodhand)" stroke="#2A1A10" stroke-width="2.5"/></g></g>
+    <g id="armR"><path d="M74 40 C104 30 120 0 116 -22" stroke="url(#cloth)" stroke-width="30" stroke-linecap="round" fill="none"/><path d="M130 -20 H102" stroke="#F2B544" stroke-width="6"/><g transform="translate(0 4) scale(-1 1)"><path d="M-128 -30 C-132 -52 -122 -62 -112 -60 C-104 -58 -100 -50 -100 -40 L-98 -22 C-104 -16 -122 -16 -128 -30 Z" fill="url(#woodhand)" stroke="#2A1A10" stroke-width="3"/><path d="M-118 -56 L-118 -44 M-110 -57 L-110 -44" stroke="#7A4E26" stroke-width="2"/><path d="M-100 -40 C-94 -42 -92 -34 -98 -30" fill="url(#woodhand)" stroke="#2A1A10" stroke-width="2.5"/></g></g>
+    <g id="sak" opacity="0"><text x="120" y="-110" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="44" fill="#F2B544" stroke="#2A1A10" stroke-width="3" paint-order="stroke">ŞAK!</text>
+      <path d="M-34 10 L-56 -6 M34 10 L56 -6 M-40 40 L-66 40 M40 40 L66 40 M-26 -6 L-36 -28 M26 -6 L36 -28" stroke="#FFF4E0" stroke-width="5" stroke-linecap="round"/></g>
   </g>
   <!-- the booth: hides the puppet from the chest down -->
   <g>
@@ -114,11 +117,12 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
     <button class="btn" id="mic">🎤 Benimle konuş</button>
     <button class="btn" id="rec">🦜 Söyle, İbiş tekrar etsin</button>
     <button class="btn" id="joke">😄 İbiş bir şey söylesin</button>
+    <button class="btn" id="clap">👏 Şak şak!</button>
   </div>
   <form class="say" id="sayform"><input id="saytext" maxlength="140" placeholder="İbiş'e ne söyletelim? Yaz ve gönder…" aria-label="İbiş'e söyletilecek söz"><button class="btn" type="submit">🗣 Söylet</button></form>
   <p class="note" id="note"></p>
 </div>
-<p class="tip">İbiş, geleneksel Türk kukla oyununun hazırcevap uşağıdır. El kuklası olarak oynatılır: kuklacı elini kuklanın içine sokar, başını ve kollarını parmaklarıyla oynatır.<br>Ses kayıtların yalnızca bu cihazda kalır, hiçbir yere gönderilmez.</p>
+<p class="tip">İbiş, geleneksel Türk kukla oyununun hazırcevap uşağıdır. El kuklası olarak oynatılır: kuklacı elini kuklanın içine sokar, başını ve kollarını parmaklarıyla oynatır. Tahta ellerini birbirine vurup “şak şak” diye ses çıkarması İbiş’in en bilinen hareketidir.<br>Ses kayıtların yalnızca bu cihazda kalır, hiçbir yere gönderilmez.</p>
 <script>
 (function () {
   "use strict";
@@ -217,7 +221,9 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
   var ttsEnd = 0;
   function stopTTS() { if (window.speechSynthesis) speechSynthesis.cancel(); st.speakingTTS = false; }
-  function say(text) {
+  var fromJoke = false;
+  function say(text, joke) {
+    fromJoke = !!joke;
     text = String(text || "").trim().slice(0, 140); if (!text) return;
     stopLive(); stopRec(true); if (rec.audio) { rec.audio.pause(); meter.an = null; }
     var ms = Math.max(1600, text.length * 75);
@@ -226,24 +232,54 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
     if (window.speechSynthesis && trVoice) {
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text); u.voice = trVoice; u.lang = trVoice.lang; u.pitch = 1.7; u.rate = 1.08;
-      u.onend = function () { st.speakingTTS = false; }; u.onerror = u.onend;
+      u.onend = function () { st.speakingTTS = false; if (fromJoke) doClap(2); }; u.onerror = function () { st.speakingTTS = false; };
       u.onboundary = function () { st.energy = 1; };
       ttsEnd = performance.now() + ms * 3;   // the voice decides when it ends
       speechSynthesis.speak(u);
       note("");
     } else {
       note(window.speechSynthesis ? "Bu cihazda Türkçe ses yok; İbiş söylediğini balonda yazıyor." : "");
+      if (joke) setTimeout(function () { doClap(2); }, ms);
     }
   }
   var lastJoke = -1;
-  $("joke").addEventListener("click", function () { var i; do { i = Math.floor(Math.random() * LINES.length); } while (i === lastJoke && LINES.length > 1); lastJoke = i; say(LINES[i]); });
+  $("joke").addEventListener("click", function () { var i; do { i = Math.floor(Math.random() * LINES.length); } while (i === lastJoke && LINES.length > 1); lastJoke = i; say(LINES[i], true); });
   $("sayform").addEventListener("submit", function (e) { e.preventDefault(); say($("saytext").value); });
 
   // tap İbiş: he giggles and looks at you
   $("stage").addEventListener("pointerdown", function () {
     ctx(); st.tap = performance.now();
+    if (Math.random() < 0.6) { doClap(2 + Math.floor(Math.random() * 2)); bubble(["Şak şak!", "Şak şak şak!", "Alkış İbiş'e!"][Math.floor(Math.random() * 3)], 1400); return; }
     if (!live.on && !st.speakingTTS && !(rec.mr && rec.mr.state === "recording")) bubble(["Hı hı hı! Gıdıklanıyorum!", "Efendim? Beni mi çağırdınız?", "Buradayım, buradayım!", "Bana dokunma, kuklacı kızar!"][Math.floor(Math.random() * 4)], 1800);
   });
+
+  /* ---------- şak şak: the wooden hands clap ---------- */
+  var clap = { t: -10, hits: [], n: 0 };
+  var noiseBuf = null;
+  function clack(strength) {
+    var c = ctx(); if (!c) return;
+    if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.08, c.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+    var t = c.currentTime, out = c.createGain(); out.gain.value = 0.9 * strength; out.connect(c.destination);
+    // the bright crack of wood on wood
+    var n = c.createBufferSource(); n.buffer = noiseBuf; var bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1700 + Math.random() * 400; bp.Q.value = 3;
+    var ng = c.createGain(); ng.gain.setValueAtTime(1, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t);
+    // the hollow knock of the wooden hand
+    [[820, 0.5], [1240, 0.25]].forEach(function (f) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = "triangle";
+      o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[0] * 0.55, t + 0.06);
+      g.gain.setValueAtTime(f[1], t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+    });
+  }
+  function doClap(times) {
+    ctx(); var now = performance.now() / 1000;
+    if (now - clap.t < clap.n * 0.32 + 0.1) return;   // already clapping
+    clap.t = now; clap.n = times || 3; clap.hits = [];
+    for (var i = 0; i < clap.n; i++) (function (i) { setTimeout(function () { clack(i === clap.n - 1 ? 1 : 0.8); }, 160 + i * 320); })(i);
+  }
+  $("clap").addEventListener("click", function () { doClap(3); });
+  document.addEventListener("keydown", function (e) { if (e.key === " " && e.target === document.body) { e.preventDefault(); doClap(3); } });
 
   /* ---------- the little animations ---------- */
   var ibis = $("ibis"), head = $("head"), mouth = $("mouth"), armL = $("armL"), armR = $("armR"), lids = $("lids"), brows = $("brows"), tassel = $("tassel");
@@ -271,6 +307,19 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
     // arms gesture with the words (the thumb and middle finger of the puppeteer)
     var aL = -Math.sin(t * 4.2) * 14 * e - Math.max(0, giggle) * 10 + Math.sin(t * 1.1) * 3;
     var aR = Math.sin(t * 3.6 + 1) * 18 * e + Math.sin(t * 1.3) * 3;
+    // clapping: both arms swing in and the wooden hands meet in front of the chin
+    var ct = now / 1000 - clap.t, sak = 0;
+    if (ct >= 0 && ct < clap.n * 0.32 + 0.35) {
+      var env = Math.min(1, ct / 0.15) * Math.min(1, (clap.n * 0.32 + 0.35 - ct) / 0.2);
+      var ph = Math.max(0, ct - 0.16) / 0.32, inPh = ph - Math.floor(ph);
+      var close = ph < clap.n ? Math.pow(Math.cos(inPh * Math.PI * 2) * 0.5 + 0.5, 3) : 0;   // 1 at the moment of each clap
+      var sw = env * (96 + 18 * close);
+      aL = sw; aR = -sw;
+      if (ph < clap.n && inPh < 0.3) sak = 1 - inPh / 0.3;
+      head.setAttribute("transform", "rotate(" + (tilt * 0.4).toFixed(2) + " 0 0) translate(0 " + (-3 - close * 5).toFixed(1) + ")");
+    }
+    $("sak").setAttribute("opacity", sak.toFixed(2));
+    $("sak").setAttribute("transform", "translate(0 " + (-10 * sak).toFixed(1) + ") scale(" + (0.85 + 0.25 * sak).toFixed(2) + ")");
     armL.setAttribute("transform", "rotate(" + aL.toFixed(1) + " -74 40)");
     armR.setAttribute("transform", "rotate(" + aR.toFixed(1) + " 74 40)");
     // eyebrows jump on loud words, the tassel swings
@@ -286,7 +335,7 @@ svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12p
   }
   requestAnimationFrame(frame);
   setTimeout(function () { bubble("Merhaba! Ben İbiş. Benimle konuşmak ister misin?", 3800); }, 700);
-  window.__ibis = { say: say, st: st };   // used by tests
+  window.__ibis = { say: say, st: st, clap: doClap };   // used by tests
 })();
 </script>
 </body>
