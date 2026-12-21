@@ -55,7 +55,7 @@ h1{font-family:Georgia,"Times New Roman",serif;text-align:center;margin:6px 16px
 .back:before{content:"";position:absolute;inset:10px;border-radius:6px;background:radial-gradient(circle,rgba(242,181,68,.55) 2px,transparent 2.5px) 0 0/14px 14px}
 .back:after{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(22px,5vw,40px) Georgia,serif;color:#7A1F12}
 .front{transform:rotateY(180deg);background:radial-gradient(ellipse at 50% 40%,#FFFDF5,#F6E4BC);border:3px solid #C9A15E;display:flex;flex-direction:column;box-shadow:0 4px 10px rgba(60,30,10,.3)}
-.front svg{flex:1;width:100%;min-height:0;display:block}
+.front img{flex:1;width:100%;min-height:0;display:block;object-fit:contain;padding:8px 6px 0;filter:drop-shadow(0 2px 3px rgba(90,50,10,.35));-webkit-user-drag:none;user-select:none}
 .front .nm{font:700 clamp(10px,2.4vw,14px) Inter,system-ui,sans-serif;color:var(--ink);text-align:center;padding:3px 2px 6px;line-height:1.15}
 .card.found .front{border-color:#2E7D5B;box-shadow:0 0 0 3px #2E7D5B,0 0 18px rgba(46,125,91,.6)}
 .card.found{cursor:default}
@@ -96,7 +96,7 @@ footer{text-align:center;font-size:13px;color:#8A7A60;padding:6px 16px 28px}
   <span class="sp"></span>
   <button class="pill" id="sound" aria-pressed="true" title="Ses">🔊 Ses</button>
 </div>
-<h1>Karagöz Eşleştirme Oyunu</h1>
+<h1><img src="img/ev.webp" alt="" style="height:1.5em;vertical-align:-.35em;margin-right:.25em">Karagöz Eşleştirme Oyunu</h1>
 <p class="lead">Perdedeki kartları ikişer ikişer çevir, aynı tipleri bul!</p>
 <div class="bar">
   <button class="pill" id="easy" aria-pressed="true">Kolay · 12 kart</button>
@@ -138,8 +138,8 @@ footer{text-align:center;font-size:13px;color:#8A7A60;padding:6px 16px 28px}
     </p>
   </div>
 </div>
-<footer>Kukla Türkiye · Karagöz tiplerini tanıyalım. Bu oyun ücretsizdir, reklam yoktur.</footer>
-<script src="figures.js"></script>
+<footer>Kartlardaki tasvirler Serkan Bilgin’in deriden oyup boyadığı Karagöz tasvirleridir.<br>Kukla Türkiye · Bu oyun ücretsizdir, reklam yoktur.</footer>
+<script src="tipler.js"></script>
 <script>
 (function () {
   "use strict";
@@ -181,7 +181,7 @@ footer{text-align:center;font-size:13px;color:#8A7A60;padding:6px 16px 28px}
       var b = document.createElement("button");
       b.className = "card"; b.type = "button"; b.dataset.id = c.t.id;
       b.setAttribute("aria-label", "Kapalı kart " + (k + 1));
-      b.innerHTML = '<span class="inner"><span class="face back"></span><span class="face front">' + T.svg(c.t.id) + '<span class="nm">' + c.t.name + "</span></span></span>";
+      b.innerHTML = '<span class="inner"><span class="face back"></span><span class="face front">' + T.img(c.t.id, c.t.name) + '<span class="nm">' + c.t.name + "</span></span></span>";
       b.addEventListener("click", function () { flip(b, c.t); });
       grid.appendChild(b);
     });
@@ -219,7 +219,7 @@ footer{text-align:center;font-size:13px;color:#8A7A60;padding:6px 16px 28px}
     var stars = m <= best + 3 ? 3 : m <= best * 2 ? 2 : 1;
     $("stars").innerHTML = [1, 2, 3].map(function (i) { return '<span class="' + (i <= stars ? "" : "off") + '">⭐</span>'; }).join("");
     $("win-text").textContent = "Bütün tipleri " + m + " hamlede buldun!" + (stars === 3 ? " Tam bir Karagöz ustası!" : stars === 2 ? " Çok iyi!" : " Bir daha dene, daha az hamlede bulabilirsin!");
-    $("win-hard").style.display = state.pairs === 8 ? "none" : "";
+    $("win-hard").style.display = state.pairs === 8 || T.TYPES.length < 8 ? "none" : "";
     $("win").classList.remove("hidden");
     $("win-again").focus();
     SFX.win();
@@ -250,6 +250,7 @@ footer{text-align:center;font-size:13px;color:#8A7A60;padding:6px 16px 28px}
     var g = $("grid"); if (g.children.length === 12) g.style.setProperty("--cols", nw ? 3 : 4);
     g.style.setProperty("--maxw", (nw ? 420 : 600) + "px");
   });
+  if (T.TYPES.length < 8) { $("hard").style.display = "none"; $("win-hard").style.display = "none"; }
   deal();
 })();
 </script>
