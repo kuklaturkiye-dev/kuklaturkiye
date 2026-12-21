@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>İbiş Oyunu · Kukla Türkiye</title>
+<meta name="description" content="İbiş Oyunu: çocuklar için İbiş el kuklası konuşturma oyunu. mikrofona konuş, sesini İbiş sesiyle tekrarlasın ya da İbiş'e yazdığını söylet.">
+<meta name="theme-color" content="#7A1F12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AD%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#2A1A10;--red:#B23A26;--deep:#7A1F12;--gold:#F2B544;--cream:#FFF4E0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cream);background:radial-gradient(ellipse at 50% 0%,#3A231A 0%,#1B1410 70%);min-height:100vh;-webkit-tap-highlight-color:transparent}
+.top{max-width:1000px;margin:0 auto;padding:12px 16px 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top a.home{font-family:Georgia,serif;font-weight:700;font-size:20px;text-decoration:none;color:var(--cream)}
+.top a.home small{display:block;font-family:Inter,system-ui,sans-serif;font-size:11px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.top .sp{flex:1}
+h1{font-family:Georgia,serif;text-align:center;margin:4px 16px 0;font-size:clamp(24px,5.5vw,40px)}
+.lead{text-align:center;margin:4px 16px 10px;color:#E4D3AE;font-size:15px}
+.stagewrap{max-width:820px;margin:0 auto;padding:0 8px;position:relative}
+svg#stage{display:block;width:100%;height:auto;max-height:64vh;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.bubble{position:absolute;left:50%;top:5%;transform:translateX(-4%);max-width:min(46%,330px);background:#FFFDF6;color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:10px 14px;font:600 clamp(14px,2.6vw,18px)/1.4 Georgia,serif;box-shadow:0 6px 14px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none}
+.bubble.show{opacity:1}
+.bubble:after{content:"";position:absolute;left:-16px;bottom:18px;border:12px solid transparent;border-right:16px solid var(--ink)}
+.bubble:before{content:"";position:absolute;left:-10px;bottom:21px;border:9px solid transparent;border-right:12px solid #FFFDF6;z-index:1}
+.panel{max-width:820px;margin:12px auto 0;padding:0 10px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{border:2px solid var(--gold);background:rgba(255,244,224,.07);color:var(--cream);border-radius:14px;padding:11px 15px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.btn:hover{background:rgba(242,181,68,.2)}
+.btn.on{background:var(--gold);color:var(--ink)}
+.btn.rec{background:#C0392B;border-color:#FFB39E;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(192,57,43,.25)}}
+.say{display:flex;gap:8px;max-width:620px;margin:0 auto;width:100%}
+.say input{flex:1;min-width:0;border-radius:14px;border:2px solid var(--gold);background:#FFFDF6;color:var(--ink);font:500 16px Inter,system-ui,sans-serif;padding:11px 14px}
+.note{text-align:center;color:#F2D58A;font-size:14px;min-height:20px;margin:2px 12px}
+.tip{text-align:center;color:#B9A88A;font-size:13px;margin:8px 16px 26px;line-height:1.6}
+@media (max-width:560px){.btn{padding:10px 11px;font-size:14px}.bubble{top:3%;max-width:52%}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="home" href="../index.html">Kukla Türkiye<small>ÇOCUK KÖŞESİ</small></a>
+  <span class="sp"></span>
+  <a class="btn" href="../kukla-oynat/" style="text-decoration:none">🧵 İpli kukla</a>
+  <a class="btn" href="../eslestirme/" style="text-decoration:none">🃏 Eşleştirme</a>
+</div>
+<h1>İbiş Oyunu</h1>
+<p class="lead">İbiş paravanın arkasında seni bekliyor. Onunla konuş, ona bir şey söylet!</p>
+<div class="stagewrap">
+<svg id="stage" viewBox="0 0 800 560" role="img" aria-label="Kukla paravanı ve İbiş el kuklası">
+  <defs>
+    <radialGradient id="back" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#2B5AA6"/><stop offset=".7" stop-color="#1E2F5C"/><stop offset="1" stop-color="#121B36"/></radialGradient>
+    <radialGradient id="skin" cx="42%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE6CC"/><stop offset="1" stop-color="#E9B487"/></radialGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E1E14"/><stop offset=".5" stop-color="#C0392B"/><stop offset="1" stop-color="#8E1E14"/></linearGradient>
+    <linearGradient id="booth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C0392B"/><stop offset="1" stop-color="#7A1F12"/></linearGradient>
+    <pattern id="stars" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="8" cy="10" r="1.6" fill="#FFF4E0" opacity=".5"/><circle cx="31" cy="28" r="1.2" fill="#FFF4E0" opacity=".35"/><circle cx="40" cy="6" r="1" fill="#FFF4E0" opacity=".4"/></pattern>
+  </defs>
+  <!-- backdrop behind the booth -->
+  <rect width="800" height="560" fill="url(#back)"/>
+  <rect width="800" height="560" fill="url(#stars)"/>
+  <path d="M120 120 C 200 90 260 140 330 110 M480 100 C 560 70 620 120 700 90" stroke="#FFF4E0" stroke-width="2" opacity=".12" fill="none"/>
+  <!-- the puppet -->
+  <g id="ibis" transform="translate(400 330)">
+    <g id="armL"><path d="M-74 40 C-104 30 -120 0 -116 -26" stroke="url(#cloth)" stroke-width="30" stroke-linecap="round" fill="none"/><circle cx="-116" cy="-34" r="17" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/><path d="M-124 -40 Q-116 -46 -108 -40" stroke="#2A1A10" stroke-width="2.5" fill="none"/></g>
+    <g id="armR"><path d="M74 40 C104 30 120 0 116 -26" stroke="url(#cloth)" stroke-width="30" stroke-linecap="round" fill="none"/><circle cx="116" cy="-34" r="17" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/><path d="M108 -40 Q116 -46 124 -40" stroke="#2A1A10" stroke-width="2.5" fill="none"/></g>
+    <!-- glove body -->
+    <path d="M-82 160 C-92 90 -86 40 -60 18 C-30 0 30 0 60 18 C86 40 92 90 82 160 Z" fill="url(#cloth)" stroke="#2A1A10" stroke-width="3"/>
+    <path d="M-60 18 C-30 46 30 46 60 18" fill="none" stroke="#F2B544" stroke-width="7"/>
+    <path d="M-58 26 C-30 52 30 52 58 26" fill="none" stroke="#2A1A10" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round"/>
+    <circle cx="0" cy="70" r="5" fill="#F2B544" stroke="#2A1A10" stroke-width="2"/><circle cx="0" cy="96" r="5" fill="#F2B544" stroke="#2A1A10" stroke-width="2"/>
+    <!-- head -->
+    <g id="head">
+      <rect x="-20" y="-6" width="40" height="22" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/>
+      <ellipse cx="-64" cy="-60" rx="12" ry="18" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/>
+      <ellipse cx="64" cy="-60" rx="12" ry="18" fill="url(#skin)" stroke="#2A1A10" stroke-width="3"/>
+      <ellipse cx="0" cy="-62" rx="64" ry="70" fill="url(#skin)" stroke="#2A1A10" stroke-width="3.5"/>
+      <circle cx="-34" cy="-38" r="14" fill="#F28C7A" opacity=".5"/><circle cx="34" cy="-38" r="14" fill="#F28C7A" opacity=".5"/>
+      <!-- the small mouth: it only parts a little under the moustache -->
+      <ellipse id="mouth" cx="0" cy="-22" rx="11" ry="1.5" fill="#5A0E08"/>
+      <path d="M0 -60 C-9 -44 -8 -34 3 -34" stroke="#2A1A10" stroke-width="3" fill="#E9B487"/>
+      <path d="M0 -34 C-10 -40 -30 -40 -42 -30 C-50 -22 -42 -14 -36 -22 C-28 -30 -12 -28 0 -28 C12 -28 28 -30 36 -22 C42 -14 50 -22 42 -30 C30 -40 10 -40 0 -34 Z" fill="#2A1A10"/>
+      <g id="eyes">
+        <ellipse cx="-24" cy="-76" rx="12" ry="14" fill="#fff" stroke="#2A1A10" stroke-width="3"/><ellipse cx="24" cy="-76" rx="12" ry="14" fill="#fff" stroke="#2A1A10" stroke-width="3"/>
+        <circle id="pupL" cx="-22" cy="-74" r="6" fill="#2A1A10"/><circle id="pupR" cx="26" cy="-74" r="6" fill="#2A1A10"/>
+        <circle cx="-20" cy="-77" r="2" fill="#fff"/><circle cx="28" cy="-77" r="2" fill="#fff"/>
+        <g id="lids" style="display:none"><path d="M-37 -76 Q-24 -64 -11 -76" stroke="#2A1A10" stroke-width="3.5" fill="url(#skin)"/><path d="M11 -76 Q24 -64 37 -76" stroke="#2A1A10" stroke-width="3.5" fill="url(#skin)"/></g>
+      </g>
+      <g id="brows"><path d="M-38 -96 Q-24 -106 -10 -98" stroke="#2A1A10" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M10 -98 Q24 -106 38 -96" stroke="#2A1A10" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+      <!-- the tall red külah with a gold band and tassel -->
+      <path d="M-62 -98 C-60 -122 -36 -136 0 -136 C36 -136 60 -122 62 -98 C36 -110 -36 -110 -62 -98 Z" fill="#F2B544" stroke="#2A1A10" stroke-width="3"/>
+      <path d="M-52 -114 C-40 -170 -10 -214 36 -238 C30 -196 40 -150 52 -114 C24 -126 -24 -126 -52 -114 Z" fill="#C0392B" stroke="#2A1A10" stroke-width="3"/>
+      <path d="M-34 -150 C-10 -158 18 -156 40 -146" stroke="#F2B544" stroke-width="5" fill="none" stroke-dasharray="1 8" stroke-linecap="round"/>
+      <g id="tassel"><circle cx="38" cy="-240" r="12" fill="#F2B544" stroke="#2A1A10" stroke-width="3"/><path d="M38 -228 L30 -204 M38 -228 L40 -202 M38 -228 L48 -206" stroke="#F2B544" stroke-width="4" stroke-linecap="round"/></g>
+    </g>
+  </g>
+  <!-- the booth: hides the puppet from the chest down -->
+  <g>
+    <rect x="0" y="420" width="800" height="140" fill="url(#booth)"/>
+    <rect x="0" y="412" width="800" height="16" fill="#F2B544"/>
+    <path d="M0 412 H800" stroke="#2A1A10" stroke-width="3"/>
+    <g fill="#F2B544" opacity=".9"><circle cx="80" cy="490" r="5"/><circle cx="240" cy="490" r="5"/><circle cx="560" cy="490" r="5"/><circle cx="720" cy="490" r="5"/></g>
+    <text x="400" y="502" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="40" fill="#FFF4E0" letter-spacing="2">İBİŞ'İN SAHNESİ</text>
+    <path d="M150 520 H650" stroke="#F2B544" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+  </g>
+  <!-- side curtains -->
+  <path d="M0 0 H90 C70 150 100 300 60 412 H0 Z" fill="#7A1F12"/><path d="M800 0 H710 C730 150 700 300 740 412 H800 Z" fill="#7A1F12"/>
+  <path d="M90 0 C70 150 100 300 60 412 M710 0 C730 150 700 300 740 412" stroke="#F2B544" stroke-width="4" fill="none"/>
+</svg>
+<div class="bubble" id="bubble"></div>
+</div>
+<div class="panel">
+  <div class="row">
+    <button class="btn" id="mic">🎤 Benimle konuş</button>
+    <button class="btn" id="rec">🦜 Söyle, İbiş tekrar etsin</button>
+    <button class="btn" id="joke">😄 İbiş bir şey söylesin</button>
+  </div>
+  <form class="say" id="sayform"><input id="saytext" maxlength="140" placeholder="İbiş'e ne söyletelim? Yaz ve gönder…" aria-label="İbiş'e söyletilecek söz"><button class="btn" type="submit">🗣 Söylet</button></form>
+  <p class="note" id="note"></p>
+</div>
+<p class="tip">İbiş, geleneksel Türk kukla oyununun hazırcevap uşağıdır. El kuklası olarak oynatılır: kuklacı elini kuklanın içine sokar, başını ve kollarını parmaklarıyla oynatır.<br>Ses kayıtların yalnızca bu cihazda kalır, hiçbir yere gönderilmez.</p>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var LINES = [
+    "Merhaba çocuklar! Ben İbiş, efendimin en akıllı uşağıyım!",
+    "Efendim bana su getir dedi. Suyu getirdim ama bardağı unuttum!",
+    "Pazara elma almaya gittim. Elmayı yedim, pazarı unuttum!",
+    "Ben çok çalışkanım. Sabah uyanır uyanmaz hemen… yeniden uyurum!",
+    "Bilin bakalım, kukla kimin eliyle konuşur? Tabii ki kuklacının!",
+    "Hadi bakalım, siz de benimle konuşun! Mikrofona bir şey söyleyin.",
+    "Efendim, kahveyi pişirdim ama kahve yerine çorba oldu!",
+    "Bugün çok güzel bir gün. Dün de güzeldi ama onu kimse görmedi!"
+  ];
+  var st = { level: 0, energy: 0, speakingTTS: false, blinkAt: performance.now() + 2500, t0: performance.now(), tap: 0 };
+  var actx = null;
+  function ctx() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) { } return actx; }
+  function note(t) { $("note").textContent = t || ""; }
+  var bubbleT = 0;
+  function bubble(t, ms) { var b = $("bubble"); b.textContent = t; b.classList.add("show"); clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.classList.remove("show"); }, ms || 3500); }
+
+  /* ---------- sound level from the microphone or from İbiş's own playback ---------- */
+  var meter = { an: null, buf: null };
+  function useAnalyser(an) { meter.an = an; meter.buf = new Float32Array(an.fftSize); }
+  function readLevel() {
+    if (!meter.an) return 0;
+    meter.an.getFloatTimeDomainData(meter.buf); var s = 0;
+    for (var i = 0; i < meter.buf.length; i++) s += meter.buf[i] * meter.buf[i];
+    return Math.min(1, Math.max(0, (Math.sqrt(s / meter.buf.length) - 0.01) * 8));
+  }
+
+  /* ---------- 1) live: İbiş moves while you speak ---------- */
+  var live = { on: false, stream: null };
+  function stopLive() { if (live.stream) live.stream.getTracks().forEach(function (t) { t.stop(); }); live.on = false; live.stream = null; meter.an = null; $("mic").classList.remove("on"); }
+  function getMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("nomic"));
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  }
+  function micError() { note("Mikrofona izin verilmedi. Adres çubuğundaki kilit simgesinden mikrofona izin verebilirsin."); }
+  $("mic").addEventListener("click", function () {
+    stopTTS(); stopRec(true);
+    if (live.on) { stopLive(); note(""); return; }
+    getMic().then(function (s) {
+      var c = ctx(); var an = c.createAnalyser(); an.fftSize = 1024; c.createMediaStreamSource(s).connect(an);
+      live.on = true; live.stream = s; useAnalyser(an); $("mic").classList.add("on");
+      note("Şimdi konuş: İbiş seninle birlikte konuşuyor!"); bubble("Seni dinliyorum!", 2200);
+    }).catch(micError);
+  });
+
+  /* ---------- 2) record, then İbiş repeats it in his own high voice ---------- */
+  var rec = { mr: null, chunks: [], stream: null, audio: null, timer: 0 };
+  function stopRec(silent) {
+    clearTimeout(rec.timer);
+    if (rec.mr && rec.mr.state === "recording") { if (silent) rec.mr.onstop = null; rec.mr.stop(); }
+    if (rec.stream) rec.stream.getTracks().forEach(function (t) { t.stop(); });
+    rec.stream = null; $("rec").classList.remove("rec"); $("rec").textContent = "🦜 Söyle, İbiş tekrar etsin";
+  }
+  $("rec").addEventListener("click", function () {
+    stopTTS();
+    if (rec.mr && rec.mr.state === "recording") { stopRec(false); return; }
+    if (!window.MediaRecorder) { note("Bu tarayıcı ses kaydını desteklemiyor."); return; }
+    stopLive();
+    getMic().then(function (s) {
+      ctx(); rec.stream = s; rec.chunks = [];
+      var mr = new MediaRecorder(s); rec.mr = mr;
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) rec.chunks.push(e.data); };
+      mr.onstop = function () {
+        if (!rec.chunks.length) return;
+        var url = URL.createObjectURL(new Blob(rec.chunks, { type: mr.mimeType || "audio/webm" }));
+        playBack(url);
+      };
+      mr.start();
+      $("rec").classList.add("rec"); $("rec").textContent = "⏹ Bitti, İbiş söylesin";
+      note("Kayıttayım! Bir şey söyle, sonra düğmeye bas. (En fazla 8 saniye)");
+      bubble("Dinliyorum, dinliyorum…", 2500);
+      rec.timer = setTimeout(function () { stopRec(false); }, 8000);
+    }).catch(micError);
+  });
+  function playBack(url) {
+    var a = new Audio(url); rec.audio = a;
+    a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
+    a.playbackRate = 1.45;   // a higher, quicker İbiş voice
+    try { var c = ctx(), src = c.createMediaElementSource(a), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(c.destination); useAnalyser(an); } catch (e) { }
+    note("İbiş tekrar ediyor…");
+    a.onended = function () { meter.an = null; note("Bir daha dene!"); URL.revokeObjectURL(url); };
+    a.play().catch(function () { note("Ses çalınamadı, bir daha dene."); });
+  }
+
+  /* ---------- 3) İbiş says a line (speech synthesis when the device has a Turkish voice) ---------- */
+  var trVoice = null;
+  function pickVoice() {
+    if (!window.speechSynthesis) return;
+    var vs = speechSynthesis.getVoices();
+    trVoice = vs.filter(function (v) { return /^tr/i.test(v.lang); })[0] || null;
+  }
+  if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  var ttsEnd = 0;
+  function stopTTS() { if (window.speechSynthesis) speechSynthesis.cancel(); st.speakingTTS = false; }
+  function say(text) {
+    text = String(text || "").trim().slice(0, 140); if (!text) return;
+    stopLive(); stopRec(true); if (rec.audio) { rec.audio.pause(); meter.an = null; }
+    var ms = Math.max(1600, text.length * 75);
+    bubble(text, ms + 900);
+    st.speakingTTS = true; ttsEnd = performance.now() + ms;
+    if (window.speechSynthesis && trVoice) {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text); u.voice = trVoice; u.lang = trVoice.lang; u.pitch = 1.7; u.rate = 1.08;
+      u.onend = function () { st.speakingTTS = false; }; u.onerror = u.onend;
+      u.onboundary = function () { st.energy = 1; };
+      ttsEnd = performance.now() + ms * 3;   // the voice decides when it ends
+      speechSynthesis.speak(u);
+      note("");
+    } else {
+      note(window.speechSynthesis ? "Bu cihazda Türkçe ses yok; İbiş söylediğini balonda yazıyor." : "");
+    }
+  }
+  var lastJoke = -1;
+  $("joke").addEventListener("click", function () { var i; do { i = Math.floor(Math.random() * LINES.length); } while (i === lastJoke && LINES.length > 1); lastJoke = i; say(LINES[i]); });
+  $("sayform").addEventListener("submit", function (e) { e.preventDefault(); say($("saytext").value); });
+
+  // tap İbiş: he giggles and looks at you
+  $("stage").addEventListener("pointerdown", function () {
+    ctx(); st.tap = performance.now();
+    if (!live.on && !st.speakingTTS && !(rec.mr && rec.mr.state === "recording")) bubble(["Hı hı hı! Gıdıklanıyorum!", "Efendim? Beni mi çağırdınız?", "Buradayım, buradayım!", "Bana dokunma, kuklacı kızar!"][Math.floor(Math.random() * 4)], 1800);
+  });
+
+  /* ---------- the little animations ---------- */
+  var ibis = $("ibis"), head = $("head"), mouth = $("mouth"), armL = $("armL"), armR = $("armR"), lids = $("lids"), brows = $("brows"), tassel = $("tassel");
+  function frame(now) {
+    var t = (now - st.t0) / 1000;
+    // how much İbiş is "talking" right now
+    var lv = readLevel();
+    if (st.speakingTTS) {
+      if (now > ttsEnd) st.speakingTTS = false;
+      // a chatter rhythm while the line is spoken
+      lv = Math.max(lv, 0.45 + 0.45 * Math.abs(Math.sin(t * 11)) * (0.6 + 0.4 * Math.sin(t * 3.1)));
+    }
+    st.energy = Math.max(lv, st.energy * 0.88);
+    st.level += (lv - st.level) * 0.5;
+    var e = st.energy, tapAge = (now - st.tap) / 1000, giggle = tapAge < 0.9 ? Math.sin(tapAge * 30) * (0.9 - tapAge) : 0;
+
+    // the hand inside the puppet: breathing, nodding while talking, a little tilt
+    var bob = Math.sin(t * 1.8) * 3 + Math.sin(t * 9) * 7 * e - e * 6;
+    var tilt = Math.sin(t * 0.7) * 4 + Math.sin(t * 5.3) * 6 * e + giggle * 8;
+    ibis.setAttribute("transform", "translate(" + (400 + Math.sin(t * 0.5) * 6) + " " + (330 + bob) + ") rotate(" + (tilt * 0.35).toFixed(2) + ")");
+    head.setAttribute("transform", "rotate(" + tilt.toFixed(2) + " 0 0) translate(0 " + (-e * 4).toFixed(1) + ")");
+    // the small mouth only parts a little under the moustache
+    mouth.setAttribute("ry", (1.5 + st.level * 6).toFixed(2));
+    mouth.setAttribute("cy", (-22 + st.level * 2).toFixed(2));
+    // arms gesture with the words (the thumb and middle finger of the puppeteer)
+    var aL = -Math.sin(t * 4.2) * 14 * e - Math.max(0, giggle) * 10 + Math.sin(t * 1.1) * 3;
+    var aR = Math.sin(t * 3.6 + 1) * 18 * e + Math.sin(t * 1.3) * 3;
+    armL.setAttribute("transform", "rotate(" + aL.toFixed(1) + " -74 40)");
+    armR.setAttribute("transform", "rotate(" + aR.toFixed(1) + " 74 40)");
+    // eyebrows jump on loud words, the tassel swings
+    brows.setAttribute("transform", "translate(0 " + (-Math.max(0, lv - 0.6) * 18 - (tapAge < 0.6 ? 6 : 0)).toFixed(1) + ")");
+    tassel.setAttribute("transform", "rotate(" + (Math.sin(t * 2.2) * 6 - tilt * 0.8).toFixed(1) + " 38 -228)");
+    // eyes look around, blink now and then (and squint when tickled)
+    var look = Math.sin(t * 0.45) * 3;
+    $("pupL").setAttribute("cx", -22 + look); $("pupR").setAttribute("cx", 26 + look);
+    if (now > st.blinkAt) { lids.style.display = ""; if (now > st.blinkAt + 130) { lids.style.display = "none"; st.blinkAt = now + 2200 + Math.random() * 3200; } }
+    if (tapAge < 0.8) lids.style.display = "";
+    else if (now < st.blinkAt) lids.style.display = "none";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  setTimeout(function () { bubble("Merhaba! Ben İbiş. Benimle konuşmak ister misin?", 3800); }, 700);
+  window.__ibis = { say: say, st: st };   // used by tests
+})();
+</script>
+</body>
+</html>
