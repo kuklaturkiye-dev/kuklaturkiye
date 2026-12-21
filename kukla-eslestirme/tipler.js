@@ -6,7 +6,7 @@
     { id: "ibis", name: "İbiş", note: "Mavi yelekli İbiş: hazırcevap, şakacı, biraz da sakar!" },
     { id: "palyaco-kirmizi", name: "Kırmızı Palyaço", note: "Tahta elleri ve kareli pantolonuyla zıp zıp zıplayan palyaço." },
     { id: "palyaco-yesil", name: "Yeşil Palyaço", note: "Yeşil şapkalı, kocaman papyonlu, hep gülen bir palyaço." },
-    { id: "clown", name: "Klovn", note: "Masmavi saçları dimdik! Kırmızı burnuyla sahnenin en renklisi." },
+    { id: "clown", name: "Clown", note: "Masmavi saçları dimdik! Kırmızı burnuyla sahnenin en renklisi." },
     { id: "beyaz-sac", name: "Beyaz Saçlı Palyaço", note: "Yüzü biraz hüzünlü ama herkesi güldürmeyi çok iyi bilir." },
     { id: "sari-ibis", name: "Sarı Yelekli İbiş", note: "Sarı yeleği, kırmızı külahı ve kocaman bıyığıyla İbiş yine iş başında!" },
     { id: "kadin-asci", name: "Kadın Aşçı", note: "Önlüğünü bağlamış, hamur açmaya hazır neşeli bir aşçı." },
