@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>İpli Kukla Oynat · Kukla Türkiye</title>
+<meta name="description" content="Çocuklar için ipli kukla (marionet) oynatma oyunu: kumanda çubuğunu sürükle, İbiş'i yürüt, dans ettir, el salla.">
+<meta name="theme-color" content="#7A1F12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AD%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#2A1A10;--red:#B23A26;--deep:#7A1F12;--gold:#F2B544;--cream:#FFF4E0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cream);background:radial-gradient(ellipse at 50% 0%,#3A231A 0%,#1B1410 70%);min-height:100vh;-webkit-tap-highlight-color:transparent}
+.top{max-width:1100px;margin:0 auto;padding:12px 16px 4px;display:flex;align-items:center;gap:12px}
+.top a.home{font-family:Georgia,serif;font-weight:700;font-size:20px;text-decoration:none;color:var(--cream)}
+.top a.home small{display:block;font-family:Inter,system-ui,sans-serif;font-size:11px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.top .sp{flex:1}
+h1{font-family:Georgia,serif;text-align:center;margin:4px 16px 0;font-size:clamp(24px,5.5vw,40px)}
+.lead{text-align:center;margin:4px 16px 10px;color:#E4D3AE;font-size:15px}
+.stagewrap{max-width:1100px;margin:0 auto;padding:0 8px}
+svg#stage{display:block;width:100%;height:auto;max-height:72vh;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.55);cursor:grab}
+svg#stage.drag{cursor:grabbing}
+.controls{max-width:1100px;margin:10px auto 6px;padding:0 10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{border:2px solid var(--gold);background:rgba(255,244,224,.07);color:var(--cream);border-radius:14px;padding:10px 14px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-width:92px}
+.btn:hover{background:rgba(242,181,68,.2)}
+.btn.on,.btn:active{background:var(--gold);color:var(--ink)}
+.btn small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px}
+.tip{text-align:center;color:#B9A88A;font-size:13px;margin:6px 16px 26px;line-height:1.6}
+.tip kbd{background:#3A2C22;border:1px solid #5A4634;border-radius:4px;padding:0 5px;font:12px ui-monospace,monospace;color:#F3E6C8}
+@media (max-width:560px){.btn{min-width:0;padding:9px 10px;font-size:14px}.btn small{display:none}.tip .keys{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="home" href="../index.html">Kukla Türkiye<small>ÇOCUK KÖŞESİ</small></a>
+  <span class="sp"></span>
+  <a class="btn" href="../eslestirme/" style="text-decoration:none;min-width:0">🃏 Eşleştirme</a>
+  <button class="btn" id="sound" style="min-width:0">🔊 Ses</button>
+</div>
+<h1>İpli Kukla Oynat</h1>
+<p class="lead">Kumanda çubuğunu tutup sürükle, İbiş'i sahnede gezdir! Aşağıdaki düğmelerle elini, ayağını oynat.</p>
+<div class="stagewrap">
+<svg id="stage" viewBox="0 0 1000 640" role="img" aria-label="Kukla sahnesi: İbiş ipli kuklası">
+  <defs>
+    <radialGradient id="spot" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#FFF3D6"/><stop offset=".55" stop-color="#F4D9A3"/><stop offset="1" stop-color="#C98F4E"/></radialGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A6433"/><stop offset="1" stop-color="#5C3718"/></linearGradient>
+    <linearGradient id="velvet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E150D"/><stop offset=".5" stop-color="#A42318"/><stop offset="1" stop-color="#6E150D"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C08A52"/><stop offset="1" stop-color="#7A4E26"/></linearGradient>
+    <radialGradient id="skin" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE7CF"/><stop offset="1" stop-color="#EAB98C"/></radialGradient>
+  </defs>
+  <!-- the stage -->
+  <rect width="1000" height="640" fill="url(#spot)"/>
+  <rect y="560" width="1000" height="80" fill="url(#floor)"/>
+  <g stroke="#4A2C12" stroke-width="2" opacity=".5"><path d="M0 590 H1000 M0 615 H1000"/><path d="M120 560 L100 640 M300 560 L290 640 M500 560 L500 640 M700 560 L710 640 M880 560 L900 640"/></g>
+  <ellipse id="shadow" cx="500" cy="568" rx="90" ry="10" fill="#3A2210" opacity=".28"/>
+  <path d="M0 0 H130 C110 160 140 320 95 560 H0 Z" fill="url(#velvet)"/>
+  <path d="M1000 0 H870 C890 160 860 320 905 560 H1000 Z" fill="url(#velvet)"/>
+  <path d="M130 0 C110 160 140 320 95 560 M870 0 C890 160 860 320 905 560" fill="none" stroke="#F2B544" stroke-width="4"/>
+  <path d="M0 0 H1000 V42 C975 68 950 68 925 42 C900 68 875 68 850 42 C825 68 800 68 775 42 C750 68 725 68 700 42 C675 68 650 68 625 42 C600 68 575 68 550 42 C525 68 500 68 475 42 C450 68 425 68 400 42 C375 68 350 68 325 42 C300 68 275 68 250 42 C225 68 200 68 175 42 C150 68 125 68 100 42 C75 68 50 68 25 42 C12 55 6 60 0 62 Z" fill="#8E1E14"/>
+  <path d="M0 38 H1000" stroke="#F2B544" stroke-width="6"/>
+  <g id="puppet"></g>
+  <g id="strings" stroke="#2A1A10" stroke-width="1.6" fill="none" opacity=".75"></g>
+  <g id="bar"></g>
+  <g id="hint"><rect x="330" y="582" width="340" height="44" rx="22" fill="#7A1F12" opacity=".92"/><text x="500" y="612" text-anchor="middle" font-family="Georgia,serif" font-size="24" fill="#FFF4E0">☝ Çubuğu tut ve sürükle</text></g>
+</svg>
+</div>
+<div class="controls" id="controls">
+  <button class="btn" data-hold="handL">👋 Sol el<small>A</small></button>
+  <button class="btn" data-hold="handR">👋 Sağ el<small>D</small></button>
+  <button class="btn" data-hold="legL">🦵 Sol bacak<small>Z</small></button>
+  <button class="btn" data-hold="legR">🦵 Sağ bacak<small>C</small></button>
+  <button class="btn" data-toggle="walk">🚶 Yürü<small>W</small></button>
+  <button class="btn" data-toggle="dance">💃 Dans<small>S</small></button>
+  <button class="btn" data-press="jump">🤸 Zıpla<small>Boşluk</small></button>
+  <button class="btn" data-press="wave">🙋 Selam<small>Q</small></button>
+  <button class="btn" id="mic">🎤 Konuştur<small>Mikrofon</small></button>
+</div>
+<p class="tip" id="micnote" style="display:none;color:#F2D58A">🎤 Şimdi konuş, İbiş seninle birlikte konuşsun! Ses yalnızca bu cihazda kalır, hiçbir yere gönderilmez.</p>
+<p class="tip">İpli kuklaya <b>marionet</b> de denir. Kuklacı, yukarıdaki tahta çubuğu oynatarak iplere bağlı kollarını, bacaklarını ve başını hareket ettirir.<br><span class="keys">Klavyeyle: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> çubuğu taşır, <kbd>A</kbd> <kbd>D</kbd> eller, <kbd>Z</kbd> <kbd>C</kbd> bacaklar.</span></p>
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg", $ = function (id) { return document.getElementById(id); };
+  var stage = $("stage"), FLOOR = 566, G = 0.55, DAMP = 0.985;
+
+  /* ---------- the puppet's skeleton: points joined by sticks (Verlet physics) ---------- */
+  var P = {}, sticks = [], strings = [];
+  function pt(n, x, y) { P[n] = { x: x, y: y, px: x, py: y, pin: false }; }
+  // rest pose, relative to the neck at (500, 250)
+  var X = 500, Y = 274;   // feet resting on the stage floor
+  pt("head", X, Y - 58); pt("neck", X, Y); pt("hip", X, Y + 122);
+  pt("shL", X - 42, Y + 10); pt("shR", X + 42, Y + 10);
+  pt("elL", X - 50, Y + 78); pt("elR", X + 50, Y + 78);
+  pt("haL", X - 52, Y + 142); pt("haR", X + 52, Y + 142);
+  pt("hpL", X - 22, Y + 124); pt("hpR", X + 22, Y + 124);
+  pt("knL", X - 25, Y + 206); pt("knR", X + 25, Y + 206);
+  pt("ftL", X - 26, Y + 290); pt("ftR", X + 26, Y + 290);
+  function stick(a, b, k) { var dx = P[a].x - P[b].x, dy = P[a].y - P[b].y; sticks.push({ a: a, b: b, len: Math.hypot(dx, dy), k: k || 1 }); }
+  // the body is one stiff block
+  ["neck-hip", "shL-neck", "shR-neck", "shL-shR", "shL-hip", "shR-hip", "hpL-hip", "hpR-hip", "hpL-hpR", "hpL-neck", "hpR-neck", "hpL-shL", "hpR-shR", "shL-hpR", "shR-hpL"]
+    .forEach(function (s) { var p = s.split("-"); stick(p[0], p[1]); });
+  stick("head", "neck"); stick("head", "shL", 0.25); stick("head", "shR", 0.25);   // a nodding neck
+  // arms and legs swing at the joints
+  stick("shL", "elL"); stick("elL", "haL"); stick("shR", "elR"); stick("elR", "haR");
+  stick("hpL", "knL"); stick("knL", "ftL"); stick("hpR", "knR"); stick("knR", "ftR");
+  // soft limits so elbows and knees do not fold into the body
+  stick("shL", "haL", 0.02); stick("shR", "haR", 0.02); stick("hpL", "ftL", 0.04); stick("hpR", "ftR", 0.04);
+
+  /* ---------- the control bar and its strings ---------- */
+  var bar = { x: X, y: 104, tx: X, ty: 104, tilt: 0, vx: 0 };
+  var SLOTS = { head: 0, shL: -62, shR: 62, haL: -150, haR: 150, knL: -34, knR: 34 };
+  function anchor(n) {
+    var off = SLOTS[n], c = Math.cos(bar.tilt), s = Math.sin(bar.tilt), dy = (n === "knL" || n === "knR") ? 26 : 0;
+    return { x: bar.x + off * c - dy * s, y: bar.y + off * s + dy * c };
+  }
+  Object.keys(SLOTS).forEach(function (n) {
+    var a = anchor(n), d = Math.hypot(P[n].x - a.x, P[n].y - (n === "head" ? a.y : a.y));
+    var slack = n === "haL" || n === "haR" ? 14 : n === "knL" || n === "knR" ? 22 : 0;
+    strings.push({ n: n, base: d + slack, len: d + slack });
+  });
+  var S = {}; strings.forEach(function (s) { S[s.n] = s; });
+
+  /* ---------- controls state ---------- */
+  var hold = { handL: 0, handR: 0, legL: 0, legR: 0 }, lift = { handL: 0, handR: 0, legL: 0, legR: 0 };
+  var mode = { walk: false, dance: false }, walkPhase = 0, danceT = 0, jumpT = 0, waveT = 0, touched = false;
+
+  function physics() {
+    // strings get shorter while a hand or leg is lifted
+    ["handL", "handR", "legL", "legR"].forEach(function (k) { lift[k] += ((hold[k] ? 1 : 0) - lift[k]) * 0.18; });
+    var stepL = 0, stepR = 0;
+    if (mode.walk) { walkPhase += 0.09; stepL = Math.max(0, Math.sin(walkPhase)); stepR = Math.max(0, -Math.sin(walkPhase)); }
+    var dArmL = 0, dArmR = 0;
+    if (mode.dance) {
+      danceT += 0.05;
+      dArmL = Math.max(0, Math.sin(danceT * 2)); dArmR = Math.max(0, Math.sin(danceT * 2 + Math.PI));
+      stepL = Math.max(stepL, Math.max(0, Math.sin(danceT * 4)) * 0.7); stepR = Math.max(stepR, Math.max(0, Math.sin(danceT * 4 + Math.PI)) * 0.7);
+      bar.tx += Math.sin(danceT) * 1.6; bar.ty = 104 - Math.abs(Math.sin(danceT * 2)) * 18;
+    }
+    if (waveT > 0) { waveT -= 1; dArmR = Math.max(dArmR, 1); }
+    var wavePhase = waveT > 0 ? Math.sin(waveT * 0.35) : 0;
+    S.haL.len = S.haL.base - 120 * Math.max(lift.handL, dArmL);
+    S.haR.len = S.haR.base - 120 * Math.max(lift.handR, dArmR) - 18 * wavePhase;
+    S.knL.len = S.knL.base - 78 * Math.max(lift.legL, stepL);
+    S.knR.len = S.knR.base - 78 * Math.max(lift.legR, stepR);
+    S.head.len = S.head.base + (waveT > 0 ? 10 : 0);
+
+    // the bar follows the hand, with a little lag and tilt
+    var jy = 0; if (jumpT > 0) { jumpT -= 1; jy = -Math.sin((1 - jumpT / 26) * Math.PI) * 95; }
+    var ox = bar.x;
+    bar.x += (bar.tx - bar.x) * 0.22; bar.y += (bar.ty + jy - bar.y) * 0.3; bar.y = Math.max(52, bar.y);
+    bar.vx = bar.x - ox;
+    bar.tilt += ((Math.max(-0.35, Math.min(0.35, bar.vx * 0.025)) + (mode.dance ? Math.sin(danceT * 2) * 0.12 : 0)) - bar.tilt) * 0.15;
+    if (mode.walk && Math.abs(bar.vx) < 0.3) bar.tx += facing * 1.6;   // walking moves the puppet along
+    if (bar.tx < 230) { bar.tx = 230; if (mode.walk) facing = 1; }
+    if (bar.tx > 770) { bar.tx = 770; if (mode.walk) facing = -1; }
+
+    // move the points
+    for (var n in P) {
+      var p = P[n], vx = (p.x - p.px) * DAMP, vy = (p.y - p.py) * DAMP;
+      p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + G;
+    }
+    for (var it = 0; it < 12; it++) {
+      sticks.forEach(function (s) {
+        var a = P[s.a], b = P[s.b], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001;
+        if (s.k < 0.1) { if (d < s.len * 0.62) { var f0 = (d - s.len * 0.62) / d * 0.5 * s.k * 10; a.x += dx * f0; a.y += dy * f0; b.x -= dx * f0; b.y -= dy * f0; } return; }
+        var f = (d - s.len) / d * 0.5 * s.k; a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f;
+      });
+      strings.forEach(function (s) {   // strings only pull, never push
+        var p = P[s.n], a = anchor(s.n), dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy);
+        if (d > s.len) { p.x -= dx * (d - s.len) / d; p.y -= dy * (d - s.len) / d; }
+      });
+      ["ftL", "ftR", "knL", "knR", "haL", "haR", "hip"].forEach(function (n) {   // the stage floor
+        var p = P[n], lim = n.slice(0, 2) === "ft" ? FLOOR : FLOOR - 14;
+        if (p.y > lim) { p.y = lim; p.px += (p.x - p.px) * 0.6; tap(n); }
+      });
+    }
+  }
+
+  /* ---------- drawing: each part is drawn once, then moved and turned every frame ---------- */
+  var facing = 1, parts = {};
+  function g(id, inner) { var e = document.createElementNS(NS, "g"); e.innerHTML = inner; $("puppet").appendChild(e); parts[id] = e; return e; }
+  var INK = "#2A1A10";
+  // shapes are drawn hanging downwards from (0,0) along +y
+  var LEG_UP = '<rect x="-14" y="-4" width="28" height="90" rx="13" fill="#2B5AA6" stroke="' + INK + '" stroke-width="3"/><path d="M-10 20 Q0 28 10 20 M-10 52 Q0 60 10 52" stroke="#1D3F7A" stroke-width="3" fill="none"/>';
+  var LEG_LO = '<rect x="-11" y="-6" width="22" height="80" rx="10" fill="#F4E9D2" stroke="' + INK + '" stroke-width="3"/><path d="M-12 70 C-14 86 -2 92 24 90 C34 89 34 80 26 76 L10 70 Z" fill="#C0392B" stroke="' + INK + '" stroke-width="3"/><path d="M24 90 C30 92 36 88 34 82" stroke="' + INK + '" stroke-width="3" fill="#C0392B"/><circle cx="0" cy="-2" r="7" fill="#C08A52" stroke="' + INK + '" stroke-width="2"/>';
+  var ARM_UP = '<rect x="-11" y="-6" width="22" height="74" rx="10" fill="#FFF4E0" stroke="' + INK + '" stroke-width="3"/><path d="M-11 10 H11" stroke="#F2B544" stroke-width="5"/>';
+  var ARM_LO = '<rect x="-10" y="-6" width="20" height="62" rx="9" fill="#FFF4E0" stroke="' + INK + '" stroke-width="3"/><circle cx="0" cy="66" r="13" fill="url(#skin)" stroke="' + INK + '" stroke-width="3"/><path d="M-6 70 Q0 76 6 70" stroke="' + INK + '" stroke-width="2" fill="none"/><circle cx="0" cy="-2" r="6" fill="#C08A52" stroke="' + INK + '" stroke-width="2"/>';
+  var TORSO = '<path d="M-46 4 C-50 40 -40 96 -30 124 L30 124 C40 96 50 40 46 4 C30 -6 -30 -6 -46 4 Z" fill="#FFF4E0" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="M-46 4 C-50 40 -40 96 -32 122 L-10 122 C-14 80 -14 30 -8 0 C-24 -2 -38 0 -46 4 Z M46 4 C50 40 40 96 32 122 L10 122 C14 80 14 30 8 0 C24 -2 38 0 46 4 Z" fill="#C0392B" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="M-42 12 C-44 50 -36 96 -28 118 M42 12 C44 50 36 96 28 118" stroke="#F2B544" stroke-width="4" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>' +
+    '<rect x="-34" y="96" width="68" height="16" rx="5" fill="#F2B544" stroke="' + INK + '" stroke-width="3"/><path d="M-30 104 H30" stroke="#C0392B" stroke-width="3" stroke-dasharray="6 5"/>' +
+    '<circle cx="0" cy="22" r="3.5" fill="#C0392B"/><circle cx="0" cy="40" r="3.5" fill="#C0392B"/><circle cx="0" cy="58" r="3.5" fill="#C0392B"/>';
+  var HEAD = '<g id="face">' +
+    '<circle r="44" fill="url(#skin)" stroke="' + INK + '" stroke-width="3"/>' +
+    '<ellipse cx="-44" cy="4" rx="8" ry="12" fill="url(#skin)" stroke="' + INK + '" stroke-width="3"/><ellipse cx="44" cy="4" rx="8" ry="12" fill="url(#skin)" stroke="' + INK + '" stroke-width="3"/>' +
+    '<circle cx="-24" cy="16" r="10" fill="#F28C7A" opacity=".55"/><circle cx="24" cy="16" r="10" fill="#F28C7A" opacity=".55"/>' +
+    '<ellipse cx="-15" cy="-4" rx="8" ry="10" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/><ellipse cx="15" cy="-4" rx="8" ry="10" fill="#fff" stroke="' + INK + '" stroke-width="2.5"/>' +
+    '<circle id="eyeL" cx="-14" cy="-2" r="4.5" fill="' + INK + '"/><circle id="eyeR" cx="16" cy="-2" r="4.5" fill="' + INK + '"/>' +
+    '<path d="M-24 -18 Q-15 -24 -6 -18 M6 -18 Q15 -24 24 -18" stroke="' + INK + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M0 0 C-6 10 -5 16 2 16" stroke="' + INK + '" stroke-width="2.5" fill="#EAB98C"/>' +
+    // the curly black moustache
+    '<path d="M0 20 C-8 16 -22 16 -30 24 C-36 30 -30 36 -26 30 C-20 24 -10 26 0 26 C10 26 20 24 26 30 C30 36 36 30 30 24 C22 16 8 16 0 20 Z" fill="' + INK + '"/>' +
+    '<path id="mouth" d="M-10 31 Q0 38 10 31 Q0 33 -10 31 Z" stroke="#8E1E14" stroke-width="3" fill="#5A0E08" stroke-linejoin="round"/>' +
+    // the tall red cone hat with a tassel
+    '<path d="M-40 -22 C-36 -40 -20 -50 0 -50 C20 -50 36 -40 40 -22 C20 -30 -20 -30 -40 -22 Z" fill="#F2B544" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="M-34 -32 C-26 -70 -6 -110 26 -128 C22 -96 28 -60 34 -32 C14 -42 -14 -42 -34 -32 Z" fill="#C0392B" stroke="' + INK + '" stroke-width="3"/>' +
+    '<path d="M-22 -56 C-6 -62 14 -60 28 -54" stroke="#F2B544" stroke-width="4" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>' +
+    '<circle cx="28" cy="-130" r="10" fill="#F2B544" stroke="' + INK + '" stroke-width="3"/><path d="M28 -120 L22 -100 M28 -120 L32 -98 M28 -120 L27 -96" stroke="#F2B544" stroke-width="3"/>' +
+    "</g>";
+  g("legUL", LEG_UP); g("legLL", LEG_LO); g("legUR", LEG_UP); g("legLR", LEG_LO);
+  g("torso", TORSO); g("head", HEAD);
+  g("armUL", ARM_UP); g("armLL", ARM_LO); g("armUR", ARM_UP); g("armLR", ARM_LO);
+
+  function place(id, a, b, flipX) {
+    var A = P[a], B = P[b], ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI - 90;
+    parts[id].setAttribute("transform", "translate(" + A.x.toFixed(1) + " " + A.y.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")" + (flipX ? " scale(-1 1)" : ""));
+  }
+  var barG = $("bar");
+  barG.innerHTML = '<g id="barRot"><rect x="-170" y="-9" width="340" height="18" rx="8" fill="url(#wood)" stroke="#4A2C12" stroke-width="3"/>' +
+    '<rect x="-60" y="17" width="120" height="14" rx="6" fill="url(#wood)" stroke="#4A2C12" stroke-width="3"/><rect x="-10" y="-9" width="20" height="40" rx="4" fill="#9A6433" stroke="#4A2C12" stroke-width="3"/>' +
+    '<circle r="34" fill="#FFF4E0" opacity="0" id="grip"/></g>';
+  var strG = $("strings"), lines = {};
+  strings.forEach(function (s) { var l = document.createElementNS(NS, "path"); strG.appendChild(l); lines[s.n] = l; });
+
+  function draw() {
+    place("legUL", "hpL", "knL"); place("legLL", "knL", "ftL", facing < 0); place("legUR", "hpR", "knR"); place("legLR", "knR", "ftR", facing < 0);
+    var N = P.neck, H = P.hip, ang = Math.atan2(H.y - N.y, H.x - N.x) * 180 / Math.PI - 90;
+    parts.torso.setAttribute("transform", "translate(" + N.x.toFixed(1) + " " + N.y.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")");
+    var hd = P.head, hang = Math.atan2(N.y - hd.y, N.x - hd.x) * 180 / Math.PI - 90;
+    parts.head.setAttribute("transform", "translate(" + hd.x.toFixed(1) + " " + hd.y.toFixed(1) + ") rotate(" + hang.toFixed(1) + ")" + (facing < 0 ? " scale(-1 1)" : ""));
+    place("armUL", "shL", "elL"); place("armLL", "elL", "haL"); place("armUR", "shR", "elR"); place("armLR", "elR", "haR");
+    // the eyes follow where the puppet is going
+    var look = Math.max(-3, Math.min(3, bar.vx * 0.8));
+    $("eyeL").setAttribute("cx", -14 + look); $("eyeR").setAttribute("cx", 16 + look);
+    $("barRot").setAttribute("transform", "translate(" + bar.x.toFixed(1) + " " + bar.y.toFixed(1) + ") rotate(" + (bar.tilt * 180 / Math.PI).toFixed(1) + ")");
+    strings.forEach(function (s) {
+      var a = anchor(s.n), p = P[s.n], d = Math.hypot(p.x - a.x, p.y - a.y), sag = Math.max(0, s.len - d) * 0.5;
+      var mx = (a.x + p.x) / 2 + sag * 0.3, my = (a.y + p.y) / 2 + sag;
+      var py = s.n === "head" ? p.y - 120 : p.y;   // the head string is tied to the top of the hat
+      lines[s.n].setAttribute("d", "M" + a.x.toFixed(1) + " " + a.y.toFixed(1) + " Q" + mx.toFixed(1) + " " + my.toFixed(1) + " " + p.x.toFixed(1) + " " + py.toFixed(1));
+    });
+    var sh = $("shadow"); sh.setAttribute("cx", ((P.ftL.x + P.ftR.x) / 2).toFixed(1));
+    var air = Math.max(0, FLOOR - Math.max(P.ftL.y, P.ftR.y)); sh.setAttribute("rx", Math.max(30, 90 - air * 0.4)); sh.setAttribute("opacity", Math.max(0.08, 0.28 - air * 0.002));
+  }
+
+  /* ---------- wooden "tak" when a foot lands ---------- */
+  var sound = true, actx = null, lastTap = {};
+  try { sound = localStorage.getItem("kukla-ses") !== "0"; } catch (e) { }
+  function ctx() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) { } return actx; }
+  function tap(n) {
+    if (n.slice(0, 2) !== "ft") return;
+    var p = P[n], v = p.y - p.py; if (v < 2.2) return;
+    var now = performance.now(); if (now - (lastTap[n] || 0) < 140) return; lastTap[n] = now;
+    var c = ctx(); if (!c || !sound || !touched) return;
+    var t = c.currentTime, o = c.createOscillator(), gn = c.createGain(), f = c.createBiquadFilter();
+    o.type = "triangle"; o.frequency.setValueAtTime(n === "ftL" ? 520 : 470, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06);
+    f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 2;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(Math.min(0.35, v * 0.05), t + 0.004); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(f); f.connect(gn); gn.connect(c.destination); o.start(t); o.stop(t + 0.12);
+  }
+
+  /* ---------- dragging the bar ---------- */
+  var dragging = false, grabDX = 0, grabDY = 0;
+  function svgPoint(e) { var r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1000 / r.width, y: (e.clientY - r.top) * 640 / r.height }; }
+  stage.addEventListener("pointerdown", function (e) {
+    var q = svgPoint(e); dragging = true; touched = true; ctx(); $("hint").style.display = "none";
+    grabDX = bar.tx - q.x; grabDY = bar.ty - q.y;
+    if (Math.hypot(grabDX, grabDY) > 160) { grabDX = 0; grabDY = 0; }   // tapped far away: the bar jumps to the finger
+    stage.classList.add("drag"); stage.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  stage.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var q = svgPoint(e), nx = q.x + grabDX;
+    if (Math.abs(nx - bar.tx) > 0.5) facing = nx > bar.tx ? 1 : -1;
+    bar.tx = Math.max(230, Math.min(770, nx)); bar.ty = Math.max(70, Math.min(250, q.y + grabDY));
+  });
+  function endDrag() { dragging = false; stage.classList.remove("drag"); }
+  stage.addEventListener("pointerup", endDrag); stage.addEventListener("pointercancel", endDrag);
+
+  /* ---------- buttons and keys ---------- */
+  function setHold(k, on) { hold[k] = on ? 1 : 0; var b = document.querySelector('[data-hold="' + k + '"]'); if (b) b.classList.toggle("on", !!on); touched = true; ctx(); }
+  function toggle(k) {
+    mode[k] = !mode[k]; touched = true; ctx(); $("hint").style.display = "none";
+    if (k === "dance" && mode.dance) { mode.walk = false; danceT = 0; }
+    if (k === "walk" && mode.walk) mode.dance = false;
+    if (!mode.dance) bar.ty = Math.min(bar.ty, 140);
+    document.querySelectorAll("[data-toggle]").forEach(function (b) { b.classList.toggle("on", mode[b.dataset.toggle]); });
+  }
+  function press(k) { touched = true; ctx(); $("hint").style.display = "none"; if (k === "jump" && jumpT <= 0) jumpT = 26; if (k === "wave") waveT = 70; }
+  document.querySelectorAll("[data-hold]").forEach(function (b) {
+    var k = b.dataset.hold;
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); b.setPointerCapture(e.pointerId); setHold(k, true); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) { b.addEventListener(ev, function () { setHold(k, false); }); });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setHold(k, true); } });
+    b.addEventListener("keyup", function () { setHold(k, false); });
+  });
+  document.querySelectorAll("[data-toggle]").forEach(function (b) { b.addEventListener("click", function () { toggle(b.dataset.toggle); }); });
+  document.querySelectorAll("[data-press]").forEach(function (b) { b.addEventListener("click", function () { press(b.dataset.press); }); });
+  var KEYH = { a: "handL", d: "handR", z: "legL", c: "legR" }, arrows = {};
+  document.addEventListener("keydown", function (e) {
+    if (e.target && e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
+    var k = e.key.toLowerCase();
+    if (KEYH[k]) { setHold(KEYH[k], true); return; }
+    if (k === "w") toggle("walk"); else if (k === "s") toggle("dance"); else if (k === " ") { e.preventDefault(); press("jump"); } else if (k === "q") press("wave");
+    if (e.key.indexOf("Arrow") === 0) { arrows[e.key] = true; e.preventDefault(); touched = true; $("hint").style.display = "none"; }
+  });
+  document.addEventListener("keyup", function (e) { var k = e.key.toLowerCase(); if (KEYH[k]) setHold(KEYH[k], false); delete arrows[e.key]; });
+  function soundUI() { $("sound").textContent = sound ? "🔊 Ses" : "🔇 Ses kapalı"; }
+  $("sound").addEventListener("click", function () { sound = !sound; try { localStorage.setItem("kukla-ses", sound ? "1" : "0"); } catch (e) { } soundUI(); });
+  soundUI();
+
+  /* ---------- İbiş talks: the mouth follows the child's voice ---------- */
+  var mic = { on: false, an: null, buf: null, stream: null, level: 0 };
+  function micStop() {
+    if (mic.stream) mic.stream.getTracks().forEach(function (t) { t.stop(); });
+    mic.on = false; mic.stream = null; mic.an = null; $("mic").classList.remove("on"); $("micnote").style.display = "none";
+  }
+  $("mic").addEventListener("click", function () {
+    touched = true; $("hint").style.display = "none";
+    if (mic.on) { micStop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alertNote("Bu tarayıcı mikrofonu desteklemiyor."); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (st) {
+      var c = ctx(); if (!c) return;
+      var src = c.createMediaStreamSource(st), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an);
+      mic.on = true; mic.stream = st; mic.an = an; mic.buf = new Float32Array(an.fftSize);
+      $("mic").classList.add("on"); $("micnote").style.display = "";
+    }).catch(function () { alertNote("Mikrofona izin verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin verebilirsin."); });
+  });
+  function alertNote(t) { var n = $("micnote"); n.textContent = t; n.style.display = ""; setTimeout(function () { if (!mic.on) n.style.display = "none"; }, 6000); }
+  function voice() {
+    var open = 0;
+    if (mic.on && mic.an) {
+      mic.an.getFloatTimeDomainData(mic.buf); var sum = 0;
+      for (var i = 0; i < mic.buf.length; i++) sum += mic.buf[i] * mic.buf[i];
+      var rms = Math.sqrt(sum / mic.buf.length);
+      mic.level += (Math.min(1, Math.max(0, (rms - 0.012) * 9)) - mic.level) * 0.45;
+      open = mic.level;
+      if (open > 0.25) { P.head.y -= open * 0.9; }   // a little nod while talking
+    }
+    var m = $("mouth"), lo = 33 + open * 16;
+    m.setAttribute("d", "M-10 31 Q0 " + (38 + open * 14).toFixed(1) + " 10 31 Q0 " + (open > 0.05 ? 29 : 33) + " -10 31 Z");
+  }
+
+  /* ---------- run ---------- */
+  // let the puppet settle on its strings before the first frame
+  for (var i = 0; i < 120; i++) physics();
+  var last = performance.now(), acc = 0;
+  function frame(now) {
+    acc += Math.min(100, now - last); last = now;
+    if (arrows.ArrowLeft) { bar.tx = Math.max(230, bar.tx - 5); facing = -1; }
+    if (arrows.ArrowRight) { bar.tx = Math.min(770, bar.tx + 5); facing = 1; }
+    if (arrows.ArrowUp) bar.ty = Math.max(70, bar.ty - 4);
+    if (arrows.ArrowDown) bar.ty = Math.min(250, bar.ty + 4);
+    while (acc >= 1000 / 60) { physics(); acc -= 1000 / 60; }
+    voice(); draw();
+    requestAnimationFrame(frame);
+  }
+  draw(); requestAnimationFrame(frame);
+  window.__kukla = { P: P, bar: bar, mode: mode, hold: hold, step: function (n) { for (var i = 0; i < n; i++) physics(); draw(); } };   // used by tests
+})();
+</script>
+</body>
+</html>
