@@ -644,6 +644,9 @@
       if (v.phase === "play" && !v.game) msg = v.chooser === v.you && !v.spectator ? "Oyunu seçin" : nameOf(v, v.chooser) + " oyunu seçiyor…";
       else if (v.phase === "play" && myTurn) msg = "Sıra sizde";
       tr.appendChild(el("div", { cls: "msg", text: msg }));
+      // King can be declared by anyone while the game is being chosen, not only by the chooser
+      if (v.phase === "play" && !v.game && !v.spectator && v.chooser !== v.you)
+        tr.appendChild(el("button", { cls: "btn2", style: "margin-top:8px;background:linear-gradient(135deg,#7A1F12,#B23A26);color:#FFF4E0;border:2px solid #F2B544;font-weight:700", text: "👑 King de", onclick: function () { openOverlay("king"); } }));
     }
     // hand: one row, or two rows on phones
     var hand = clear($("hand"));
@@ -746,6 +749,17 @@
     ov.classList.toggle("pass", mode === "choose");
     var closeBtn = overlayMode ? el("button", { cls: "btn2", text: "Kapat", onclick: closeOverlay }) : null;
 
+    if (mode === "king") {
+      if (v.phase !== "play" || v.game || v.spectator) { overlayMode = null; shownMode = null; ov.classList.add("hidden"); return; }
+      panel.style.maxHeight = "58vh";
+      panel.appendChild(el("h2", { text: "👑 King de" }));
+      panel.appendChild(el("p", { style: "margin:4px 0 8px;color:#F7DFA8", text: "Oyunu seçme sırası sizde olmasa da King diyebilirsiniz. Kozu seçin; ilk eli siz açarsınız. En az " + K.KING_NEED + " el alırsanız oyunu bitirip herkesi yenersiniz, alamazsanız yalnız siz yenilirsiniz." }));
+      panel.appendChild(el("div", { cls: "choices" }, K.SUITS.map(function (st) {
+        return el("button", { cls: "choice koz", style: "border-color:#F2B544", onclick: function () { closeOverlay(); send({ t: "choose", game: { type: "king", trump: st } }); } },
+          [el("span", {}, ["👑 " + K.SUIT_NAME[st] + " ", el("span", { cls: st === "H" || st === "D" ? "suit-red" : "", text: K.SUIT_SYMBOL[st] })]), el("small", { text: "King · koz " + K.SUIT_NAME[st] })]);
+      }).concat([el("button", { cls: "btn2", text: "Vazgeç", onclick: closeOverlay })])));
+      return;
+    }
     if (mode === "choose") {
       var q = v.quotas[v.you];
       panel.appendChild(el("h2", { text: "Oyunu seçin" }));
@@ -864,7 +878,7 @@
         "Ceza ellerinde o renkten kartınız yoksa elinizdeki cezalı kartı (kupa, papaz/vale, kız ya da rıfkı) atmak zorundasınız. Kupa Almaz ve Rıfkı'da o renkten kartınız yoksa kupa atmak zorundasınız; Rıfkı'da kupa papazı elinizdeyse önce onu atarsınız. Bu iki oyunda kupa açılmadan kupa ile başlanamaz. Erkek Almaz'da yere o renkten bir as ya da kız atıldığında, elinizdeki o renkten papaz ya da vale o eli alamayacaksa (yenecekse) onu atmak zorundasınız: as atıldıysa papaz ya da vale, kız atıldıysa vale. Kızın üstüne papaz atmak zorunlu değildir.",
         "Koz ellerinde geçmek mecburidir: yerdeki renkten büyük kartınız varsa onu atmak zorundasınız. O renkten kartınız yoksa koz çakmak, yerdeki kozun üstüne çıkabiliyorsanız çıkmak zorundasınız.",
         "Rıfkı seçildiğinde bir oyuncunun elindeki tek kupa as ya da kupa papazsa kartlar yeniden dağıtılır ve oyun yeniden seçilir; Rıfkı hakkı harcanmış sayılmaz.",
-        "👑 King: oyun seçme sırası gelen oyuncu \"King de\" diyebilir. Kozu kendisi seçer ve en az 11 el almak zorundadır. Alırsa oyun o anda biter, o kazanır ve masadaki herkes yenilir; o sırada masada olan yancılar da yenilenler listesine yazılır. Alamazsa (diğerleri 3 el alınca) oyun yine biter ama yalnızca King diyen yenilir. King hak saymaz, ilk ellerde de denebilir.",
+        "👑 King: oyun seçilirken masadaki her oyuncu, seçme sırası kendisinde olsun olmasın, \"King de\" diyebilir. İlk eli King diyen açar. Kozu kendisi seçer ve en az 11 el almak zorundadır. Alırsa oyun o anda biter, o kazanır ve masadaki herkes yenilir; o sırada masada olan yancılar da yenilenler listesine yazılır. Alamazsa (diğerleri 3 el alınca) oyun yine biter ama yalnızca King diyen yenilir. King hak saymaz, ilk ellerde de denebilir.",
         "Yancılar oyun oynamaz; bir oyuncu seçip \"Elini gör\" ile onun kartlarını görebilirler; bu seçim el boyunca değişmez, her yeni elde yeniden seçilir.",
         "Cezalı kartların hepsi çıkınca el erken biter."
       ].forEach(function (t) { panel.appendChild(el("p", { cls: "muted", text: t })); });

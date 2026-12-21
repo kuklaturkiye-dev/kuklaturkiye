@@ -116,13 +116,15 @@
   function chooseGame(g, seat, game, rnd) {
     var h = g.hand;
     if (!h || h.game) throw new Error("Şu an oyun seçilmiyor.");
-    if (seat !== h.chooser) throw new Error("Oyunu seçme sırası sizde değil.");
     if (game.type === "king") {
-      // "King": allowed on any turn to choose, uses no quota, and decides the whole game in this hand
+      // "King": any player may declare it while the game is being chosen, whoever's turn it is to choose.
+      // It uses no quota, the declarer leads, and it decides the whole game in this hand.
       if (SUITS.indexOf(game.trump) < 0) throw new Error("King için koz seçin.");
       h.game = { type: "king", trump: game.trump, by: seat };
+      h.leader = seat; h.turn = seat;
       return g;
     }
+    if (seat !== h.chooser) throw new Error("Oyunu seçme sırası sizde değil.");
     var ok = availableGames(g, seat).some(function (a) { return a.type === game.type && (a.type !== "koz" || a.trump === game.trump); });
     if (!ok) throw new Error("Bu oyun seçilemez.");
     h.game = game.type === "koz" ? { type: "koz", trump: game.trump } : { type: game.type };
