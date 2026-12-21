@@ -8,7 +8,8 @@
     { id: "celebi", name: "Çelebi", note: "Şık giyimli, kibar bir İstanbul beyefendisi." },
     { id: "beberuhi", name: "Beberuhi", note: "Kısa boylu, telaşlı ve şakacı. Sesi incecik!" },
     { id: "himmet", name: "Baba Himmet", note: "Omzunda baltasıyla gezen, odun kesen yaşlı ve sert bir adam." },
-    { id: "laz", name: "Laz", note: "Karadenizli, çok hızlı konuşan neşeli bir tip."}
+    { id: "laz", name: "Laz", note: "Karadenizli, çok hızlı konuşan neşeli bir tip."},
+    { id: "arap", name: "Arap", note: "Uzak diyarlardan gelen, kendine özgü şivesiyle konuşan neşeli bir tip."}
   ];
   function img(id, name) { return '<img src="img/' + id + '.webp" alt="' + name + ' tasviri" draggable="false">'; }
   root.KaragozTipleri = { TYPES: TYPES, img: img };
