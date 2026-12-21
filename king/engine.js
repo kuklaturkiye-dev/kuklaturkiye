@@ -86,6 +86,7 @@
       tricksWon: [0, 0, 0, 0],
       trickNo: 0,
       lastTwo: [],
+      voids: [{}, {}, {}, {}],
       heartsBroken: false,
       trumpBroken: false,
       lastTrick: null,
@@ -186,10 +187,13 @@
           if (higher.length) return higher;
         }
       }
-      // house rule (Erkek Almaz): once the ace or the queen of the led suit is on the trick,
-      // a player holding the king or jack of that suit must play one of them
+      // house rule (Erkek Almaz): once the ace or the queen of the led suit is on the trick, a player
+      // holding a king or jack of that suit that would be beaten (eaten) there must play it.
+      // A king under a queen is not forced: it would win the trick.
       if (type === "erkek" && h.trick.some(function (p) { return p.card === led + "14" || p.card === led + "12"; })) {
-        var men = follow.filter(function (c) { return rank(c) === 11 || rank(c) === 13; });
+        var topLed = 0;
+        h.trick.forEach(function (p) { if (suit(p.card) === led) topLed = Math.max(topLed, rank(p.card)); });
+        var men = follow.filter(function (c) { return (rank(c) === 11 || rank(c) === 13) && rank(c) < topLed; });
         if (men.length) return men;
       }
       return follow;
@@ -233,6 +237,10 @@
     if (h.trick.length >= 4) throw new Error("El toplanıyor, bekleyin.");
     if (legalCards(g, seat).indexOf(card) < 0) throw new Error("Bu kart oynanamaz.");
     h.hands[seat] = h.hands[seat].filter(function (c) { return c !== card; });
+    if (h.trick.length && suit(card) !== suit(h.trick[0].card)) {   // everyone saw this player is out of the led suit
+      if (!h.voids) h.voids = [{}, {}, {}, {}];
+      h.voids[seat][suit(h.trick[0].card)] = true;
+    }
     h.trick.push({ seat: seat, card: card });
     if (suit(card) === "H") h.heartsBroken = true;
     if (trumpGame(h.game.type) && suit(card) === h.game.trump) h.trumpBroken = true;
@@ -315,7 +323,7 @@
     return trickWinner(t, h.game) === seat;
   }
 
-  function botPlay(g, seat) {
+  function botPlayBasic(g, seat) {
     var h = g.hand, legal = legalCards(g, seat), type = h.game.type;
     if (!legal.length) return null;
     var byRank = function (a, b) { return rank(a) - rank(b); };
@@ -340,7 +348,7 @@
     return winning[0];
   }
 
-  function botChoose(g, seat) {
+  function botChooseBasic(g, seat) {
     var h = g.hand, hand = h.hands[seat], avail = availableGames(g, seat);
     var bestKoz = null, bestScore = -1;
     avail.filter(function (a) { return a.type === "koz"; }).forEach(function (a) {
@@ -367,12 +375,123 @@
     return cezaOpts[0];
   }
 
+  /* ---------- stronger bot ----------
+     It looks only at what a real player can know: its own cards, the cards already played and who has
+     shown to be out of a suit. For each card it could play it imagines many possible deals of the hidden
+     cards, plays each one out to the end with the simple bot, and picks the card that does best on average. */
+  var PLAY_SAMPLES = 40, CHOOSE_SAMPLES = 24;
+  function cloneHand(h) {
+    return {
+      chooser: h.chooser, game: h.game, hands: h.hands.map(function (x) { return x.slice(); }),
+      trick: h.trick.map(function (p) { return { seat: p.seat, card: p.card }; }), leader: h.leader, turn: h.turn,
+      taken: h.taken.map(function (x) { return x.slice(); }), tricksWon: h.tricksWon.slice(), trickNo: h.trickNo,
+      lastTwo: h.lastTwo.slice(), voids: [{}, {}, {}, {}], heartsBroken: h.heartsBroken, trumpBroken: h.trumpBroken,
+      lastTrick: null, done: false, scores: null
+    };
+  }
+  function simGame(g, h) {
+    return { handIndex: g.handIndex, quotas: g.quotas, cezaCount: g.cezaCount, results: [], totals: [0, 0, 0, 0], hand: h, over: false, firstChooser: g.firstChooser };
+  }
+  // deal the cards I cannot see to the other players, keeping their hand sizes and known empty suits
+  function sampleHands(g, seat, rnd) {
+    var h = g.hand, seen = {};
+    h.hands[seat].forEach(function (c) { seen[c] = 1; });
+    h.taken.forEach(function (t) { t.forEach(function (c) { seen[c] = 1; }); });
+    h.trick.forEach(function (p) { seen[p.card] = 1; });
+    var unknown = newDeck().filter(function (c) { return !seen[c]; });
+    var voids = h.voids || [{}, {}, {}, {}];
+    for (var attempt = 0; attempt < 30; attempt++) {
+      var pool = shuffle(unknown, rnd), hands = [[], [], [], []], ok = true;
+      hands[seat] = h.hands[seat].slice();
+      // hardest seats first: those with the most empty suits
+      var others = [0, 1, 2, 3].filter(function (s) { return s !== seat; })
+        .sort(function (a, b) { return Object.keys(voids[b]).length - Object.keys(voids[a]).length; });
+      for (var k = 0; k < others.length && ok; k++) {
+        var s = others[k], need = h.hands[s].length;
+        for (var i = 0; i < pool.length && hands[s].length < need; i++) {
+          if (!voids[s][suit(pool[i])]) { hands[s].push(pool[i]); pool.splice(i, 1); i--; }
+        }
+        if (hands[s].length < need) ok = false;
+      }
+      if (ok) return hands;
+    }
+    // could not honour every known empty suit: deal plainly
+    var p2 = shuffle(unknown, rnd), out = [[], [], [], []];
+    out[seat] = h.hands[seat].slice();
+    [0, 1, 2, 3].forEach(function (s) { if (s !== seat) out[s] = p2.splice(0, h.hands[s].length); });
+    return out;
+  }
+  function rollout(sg) {
+    var h = sg.hand, guard = 0;
+    while (!h.done && guard++ < 80) {
+      if (h.trick.length === 4) { collectTrick(sg); continue; }
+      playCard(sg, h.turn, botPlayBasic(sg, h.turn));
+    }
+    if (h.trick.length === 4 && !h.done) collectTrick(sg);
+  }
+  function valueFor(sg, seat) {
+    var h = sg.hand;
+    if (h.game.type === "king") {
+      var by = h.game.by, ok = sg.king ? sg.king.success : h.tricksWon[by] >= KING_NEED;
+      var v = (ok ? 1000 : -1000) + 10 * h.tricksWon[by];
+      return seat === by ? v : -v;
+    }
+    return (h.scores || scoreHand(sg))[seat];
+  }
+  function botPlay(g, seat, rnd) {
+    rnd = rnd || Math.random;
+    var legal = legalCards(g, seat);
+    if (legal.length <= 1) return legal[0] || null;
+    var sum = legal.map(function () { return 0; });
+    for (var n = 0; n < PLAY_SAMPLES; n++) {
+      var hands = sampleHands(g, seat, rnd);
+      legal.forEach(function (card, i) {
+        var h2 = cloneHand(g.hand); h2.hands = hands.map(function (x) { return x.slice(); });
+        var sg = simGame(g, h2);
+        playCard(sg, seat, card);
+        rollout(sg);
+        sum[i] += valueFor(sg, seat);
+      });
+    }
+    var best = 0;
+    for (var i = 1; i < legal.length; i++) if (sum[i] > sum[best] + 1e-9) best = i;
+    return legal[best];
+  }
+  // what each game is worth to an average player, so koz (points won) and cezas (points lost) can be compared
+  var FAIR = { koz: 650 / 4, el: -650 / 4, kupa: -390 / 4, erkek: -480 / 4, kiz: -400 / 4, rifki: -320 / 4, soniki: -360 / 4 };
+  function botChoose(g, seat, rnd) {
+    rnd = rnd || Math.random;
+    var h = g.hand, avail = availableGames(g, seat);
+    if (avail.length <= 1) return avail[0] || botChooseBasic(g, seat);
+    var quota = g.quotas[seat];
+    var handsLeftForMe = Math.ceil((HANDS_TOTAL - Math.max(g.handIndex, NO_KOZ_HANDS)) / 4);
+    var mustKoz = quota.koz > 0 && g.handIndex >= NO_KOZ_HANDS && (quota.ceza === 0 || quota.koz >= handsLeftForMe);
+    var mustCeza = quota.ceza > 0 && (quota.koz === 0 || quota.ceza >= handsLeftForMe);
+    var opts = avail.filter(function (a) { return mustKoz ? a.type === "koz" : mustCeza ? a.type !== "koz" : true; });
+    if (!opts.length) opts = avail;
+    var bestOpt = null, bestVal = -Infinity;
+    opts.forEach(function (a) {
+      var tot = 0;
+      for (var n = 0; n < CHOOSE_SAMPLES; n++) {
+        var hands = sampleHands(g, seat, rnd);
+        var h2 = cloneHand(h); h2.hands = hands;
+        h2.game = a.type === "koz" ? { type: "koz", trump: a.trump } : { type: a.type };
+        var sg = simGame(g, h2);
+        rollout(sg);
+        tot += valueFor(sg, seat);
+      }
+      var v = tot / CHOOSE_SAMPLES - FAIR[a.type];
+      if (v > bestVal) { bestVal = v; bestOpt = a; }
+    });
+    return bestOpt;
+  }
+
   var api = {
     SUITS: SUITS, SUIT_SYMBOL: SUIT_SYMBOL, SUIT_NAME: SUIT_NAME, CEZA: CEZA, GAME_NAME: GAME_NAME, GAME_HINT: GAME_HINT,
     HANDS_TOTAL: HANDS_TOTAL, NO_KOZ_HANDS: NO_KOZ_HANDS, KING_NEED: KING_NEED, trumpGame: trumpGame, suit: suit, rank: rank, rankLabel: rankLabel, newDeck: newDeck, shuffle: shuffle,
     newGame: newGame, startHand: startHand, availableGames: availableGames, chooseGame: chooseGame,
     legalCards: legalCards, playCard: playCard, collectTrick: collectTrick, trickWinner: trickWinner,
-    isPenaltyCard: isPenaltyCard, rifkiBadSeat: rifkiBadSeat, scoreHand: scoreHand, gameLabel: gameLabel, botPlay: botPlay, botChoose: botChoose
+    isPenaltyCard: isPenaltyCard, rifkiBadSeat: rifkiBadSeat, scoreHand: scoreHand, gameLabel: gameLabel, botPlay: botPlay, botChoose: botChoose, botPlayBasic: botPlayBasic, botChooseBasic: botChooseBasic
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.KingEngine = api;
