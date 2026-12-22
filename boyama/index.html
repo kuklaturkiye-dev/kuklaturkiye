@@ -109,7 +109,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   // pictures
   PICS.forEach(function (p, i) {
     var b = document.createElement("button"); b.className = "pick"; b.setAttribute("aria-pressed", "false"); b.dataset.i = i;
-    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=11" alt="" loading="lazy">' + p.name;
+    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=12" alt="" loading="lazy">' + p.name;
     b.addEventListener("click", function () { load(i); });
     $("picks").appendChild(b);
   });
@@ -117,24 +117,22 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   var strict = null, free = false;
   function applyMode() {
     var lock = strict && !free;
-    document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = lock ? "none" : ""; });
-    if (lock) setTool("fill");
     $("mRight").setAttribute("aria-pressed", String(!free)); $("mFree").setAttribute("aria-pressed", String(free));
-    if (strict) note(free ? "Serbest boya: istediğin parçayı istediğin renge boya; yalnız Karagöz ile Hacivat'ın renkleri var." : "Karagöz ile Hacivat'ın renkleri bellidir: her parçayı kendi rengiyle boya. 👀 Aslı'na bakabilirsin.");
+    if (strict) note(free ? "Serbest boya: istediğin parçayı istediğin renge boya; yalnız Karagöz ile Hacivat'ın renkleri var." : "Karagöz ile Hacivat'ın renkleri bellidir: her parçayı kendi rengiyle boya. Fırça da parçanın dışına taşmaz. 👀 Aslı'na bakabilirsin.");
   }   // {answer: {areaId: colour}} when the right colours must be used
   function palette(list) {
     $("pal").innerHTML = ""; color = list[0];
     list.forEach(function (c, i) {
       var b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.setAttribute("aria-label", "Renk " + (i + 1));
       b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
-      b.addEventListener("click", function () { color = c; document.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "erase") setTool(strict && !free ? "fill" : "brush"); });
+      b.addEventListener("click", function () { color = c; document.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "erase") setTool("brush"); });
       $("pal").appendChild(b);
     });
   }
   var renk = {};
   function getRenk(id, done) {
     if (renk[id]) return done(renk[id]);
-    fetch("img/" + id + "-renk.json?v=11").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
+    fetch("img/" + id + "-renk.json?v=12").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
   }
   function setTool(t) { tool = t; document.querySelectorAll("[data-tool]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tool === t)); }); }
   document.querySelectorAll("[data-tool]").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
@@ -150,12 +148,12 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (!isWood) { px.fillStyle = "#FFFFFF"; px.fillRect(0, 0, cur.w, cur.h); }
     wood = tex = null;
     if (isWood) {
-      wood = new Image(); wood.onload = draw; wood.src = "img/" + cur.id + "-foto.webp?v=11";
-      tex = new Image(); tex.onload = draw; tex.src = "img/" + cur.id + "-doku.webp?v=11";
+      wood = new Image(); wood.onload = draw; wood.src = "img/" + cur.id + "-foto.webp?v=12";
+      tex = new Image(); tex.onload = draw; tex.src = "img/" + cur.id + "-doku.webp?v=12";
     }
     var saved = store[cur.id]; undo = saved ? saved.undo : [];
     if (saved) px.putImageData(saved.img, 0, 0);
-    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=11";
+    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=12";
     strict = null; palette(COLORS); $("modeBox").style.display = "none";
     document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = ""; });
     note("");
@@ -180,8 +178,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       var ids = new Int32Array(cur.w * cur.h); for (var k = 0; k < ids.length; k++) ids[k] = d[k * 4] * 256 + d[k * 4 + 1];
       regionData = ids;
     };
-    rimg.src = "img/" + cur.id + "-bolge.png?v=11";
-    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=11";
+    rimg.src = "img/" + cur.id + "-bolge.png?v=12";
+    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=12";
     draw();
   }
   // wooden figures: the photo of the wood is shown as it is, and paint soaks into it like wood stain
@@ -211,10 +209,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     var id = regionData[y * cur.w + x]; if (!id) return;
     if (strict && !free && strict.answer[id] && strict.answer[id].toLowerCase() !== color.toLowerCase()) {
       // wrong colour for this part: say so and show the right one
-      var right = strict.answer[id];
-      $("note").innerHTML = 'Bu parça bu renkte değil. Doğru renk: <span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;border:2px solid #fff;background:' + right + '"></span>';
-      document.querySelectorAll(".sw").forEach(function (x) { if (x.style.background && rgb2hex(x.style.background) === right.toLowerCase()) { x.animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 500, iterations: 2 }); } });
-      boop(); return;
+      wrong(strict.answer[id]); return;
     }
     var list = regionIdx[id];
     if (!list) { var tmp = []; for (var k = 0; k < regionData.length; k++) if (regionData[k] === id) tmp.push(k); list = regionIdx[id] = Int32Array.from(tmp); }
@@ -226,16 +221,46 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   var drawing = null;
   cv.addEventListener("pointerdown", function (e) {
     e.preventDefault(); var p = pos(e);
-    if (tool === "fill" || (strict && !free)) { fill(p); return; }
+    if (tool === "fill") { fill(p); return; }
+    clip = null;
+    if (strict && !free && regionData) {
+      // right colours: the brush stays inside the part it started in, and only with that part's colour
+      var x = Math.floor(p.x), y = Math.floor(p.y), id = regionData[y * cur.w + x];
+      if (!id || id < 2) return;
+      var right = strict.answer[id];
+      if (tool === "brush" && right && right.toLowerCase() !== color.toLowerCase()) { wrong(right); return; }
+      clip = regionMask(id);
+    }
     pushUndo(); drawing = p; cv.setPointerCapture(e.pointerId); stroke(p, p);
   });
   cv.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); stroke(drawing, p); drawing = p; });
   function endStroke() { drawing = null; }
   cv.addEventListener("pointerup", endStroke); cv.addEventListener("pointercancel", endStroke);
+  var clip = null, sc = document.createElement("canvas"), sx = sc.getContext("2d"), masks = {};
+  function regionMask(id) {
+    if (masks[cur.id + ":" + id]) return masks[cur.id + ":" + id];
+    var c = document.createElement("canvas"); c.width = cur.w; c.height = cur.h; var g = c.getContext("2d");
+    var im = g.createImageData(cur.w, cur.h), d = im.data;
+    for (var k = 0; k < regionData.length; k++) if (regionData[k] === id) d[k * 4 + 3] = 255;
+    g.putImageData(im, 0, 0); return (masks[cur.id + ":" + id] = c);
+  }
   function stroke(a, b) {
-    px.lineCap = "round"; px.lineJoin = "round"; px.lineWidth = size * cur.w / cv.getBoundingClientRect().width;
-    px.strokeStyle = tool === "erase" ? "#FFFFFF" : color;
-    px.beginPath(); px.moveTo(a.x, a.y); px.lineTo(b.x + 0.01, b.y); px.stroke(); draw();
+    var lw = size * cur.w / cv.getBoundingClientRect().width;
+    var erase = tool === "erase";
+    if (clip) {
+      sc.width = cur.w; sc.height = cur.h;
+      sx.lineCap = "round"; sx.lineJoin = "round"; sx.lineWidth = lw; sx.strokeStyle = "#000";
+      sx.beginPath(); sx.moveTo(a.x, a.y); sx.lineTo(b.x + 0.01, b.y); sx.stroke();
+      sx.globalCompositeOperation = "destination-in"; sx.drawImage(clip, 0, 0); sx.globalCompositeOperation = "source-in";
+      sx.fillStyle = color; sx.fillRect(0, 0, cur.w, cur.h); sx.globalCompositeOperation = "source-over";
+      px.globalCompositeOperation = erase ? (wood ? "destination-out" : "source-over") : "source-over";
+      if (erase && !wood) { sx.globalCompositeOperation = "source-in"; sx.fillStyle = "#FFFFFF"; sx.fillRect(0, 0, cur.w, cur.h); sx.globalCompositeOperation = "source-over"; }
+      px.drawImage(sc, 0, 0); px.globalCompositeOperation = "source-over"; draw(); return;
+    }
+    px.lineCap = "round"; px.lineJoin = "round"; px.lineWidth = lw;
+    if (erase && wood) { px.globalCompositeOperation = "destination-out"; px.strokeStyle = "#000"; }
+    else px.strokeStyle = erase ? "#FFFFFF" : color;
+    px.beginPath(); px.moveTo(a.x, a.y); px.lineTo(b.x + 0.01, b.y); px.stroke(); px.globalCompositeOperation = "source-over"; draw();
   }
   $("undo").addEventListener("click", function () { var u = undo.pop(); if (u) { px.putImageData(u, 0, 0); draw(); } });
   $("clear").addEventListener("click", function () { pushUndo(); px.clearRect(0, 0, cur.w, cur.h); if (!wood) { px.fillStyle = "#FFFFFF"; px.fillRect(0, 0, cur.w, cur.h); } draw(); });
@@ -245,6 +270,11 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   $("print").addEventListener("click", function () { window.print(); });
   $("refBtn").addEventListener("click", function () { var on = $("ref").classList.toggle("on"); this.setAttribute("aria-pressed", String(on)); });
   function note(t) { $("note").textContent = t; }
+  function wrong(right) {
+    $("note").innerHTML = 'Bu parça bu renkte değil. Doğru renk: <span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;border:2px solid #fff;background:' + right + '"></span>';
+    document.querySelectorAll(".sw").forEach(function (x) { if (x.style.background && rgb2hex(x.style.background) === right.toLowerCase()) x.animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 500, iterations: 2 }); });
+    boop();
+  }
   function rgb2hex(s) { var m = s.match(/\d+/g); return m ? "#" + m.slice(0, 3).map(function (v) { return ("0" + (+v).toString(16)).slice(-2); }).join("") : s; }
   function boop() {
     try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
