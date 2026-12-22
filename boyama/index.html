@@ -92,7 +92,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
 <script>
 (function () {
   "use strict";
-  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471, "pal": "karagoz-oyma"}, {"id": "hacivat", "name": "Hacivat", "kind": "cizim", "w": 538, "h": 1507, "pal": "hacivat-oyma"}, {"id": "karagoz-oyma", "name": "Karagöz (ahşap)", "kind": "oyma", "w": 746, "h": 1439}, {"id": "hacivat-oyma", "name": "Hacivat (ahşap)", "kind": "oyma", "w": 591, "h": 1403}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "tahta-kukla", "name": "Tahta Kukla", "kind": "cizim", "w": 688, "h": 1517}];
+  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471, "pal": "karagoz-oyma"}, {"id": "hacivat", "name": "Hacivat", "kind": "cizim", "w": 538, "h": 1507, "pal": "hacivat-oyma"}, {"id": "karagoz-oyma", "name": "Karagöz (ahşap)", "kind": "oyma", "w": 797, "h": 1466}, {"id": "hacivat-oyma", "name": "Hacivat (ahşap)", "kind": "oyma", "w": 658, "h": 1474}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "tahta-kukla", "name": "Tahta Kukla", "kind": "cizim", "w": 688, "h": 1517}];
   var COLORS = ["#E53935","#B23A26","#FB8C00","#FDD835","#F2B544","#8BC34A","#2E7D32","#26A69A","#29B6F6","#1E4FA3","#7E57C2","#EC407A","#F8BBD0","#FFE0BD","#E0AC69","#8D5524","#5D4037","#9E9E9E","#2A1A10","#FFFFFF"];
   var $ = function (id) { return document.getElementById(id); };
   var cv = $("cv"), cx = cv.getContext("2d");
@@ -103,7 +103,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   // pictures
   PICS.forEach(function (p, i) {
     var b = document.createElement("button"); b.className = "pick"; b.setAttribute("aria-pressed", "false"); b.dataset.i = i;
-    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=7" alt="" loading="lazy">' + p.name;
+    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=8" alt="" loading="lazy">' + p.name;
     b.addEventListener("click", function () { load(i); });
     $("picks").appendChild(b);
   });
@@ -121,7 +121,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   var renk = {};
   function getRenk(id, done) {
     if (renk[id]) return done(renk[id]);
-    fetch("img/" + id + "-renk.json?v=7").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
+    fetch("img/" + id + "-renk.json?v=8").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
   }
   function setTool(t) { tool = t; document.querySelectorAll("[data-tool]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tool === t)); }); }
   document.querySelectorAll("[data-tool]").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
@@ -137,12 +137,12 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (!isWood) { px.fillStyle = "#FFFFFF"; px.fillRect(0, 0, cur.w, cur.h); }
     wood = tex = null;
     if (isWood) {
-      wood = new Image(); wood.onload = draw; wood.src = "img/" + cur.id + "-foto.webp?v=7";
-      tex = new Image(); tex.onload = draw; tex.src = "img/" + cur.id + "-doku.webp?v=7";
+      wood = new Image(); wood.onload = draw; wood.src = "img/" + cur.id + "-foto.webp?v=8";
+      tex = new Image(); tex.onload = draw; tex.src = "img/" + cur.id + "-doku.webp?v=8";
     }
     var saved = store[cur.id]; undo = saved ? saved.undo : [];
     if (saved) px.putImageData(saved.img, 0, 0);
-    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=7";
+    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=8";
     strict = null; palette(COLORS);
     document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = ""; });
     note("");
@@ -169,8 +169,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       var ids = new Int32Array(cur.w * cur.h); for (var k = 0; k < ids.length; k++) ids[k] = d[k * 4] * 256 + d[k * 4 + 1];
       regionData = ids;
     };
-    rimg.src = "img/" + cur.id + "-bolge.png?v=7";
-    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=7";
+    rimg.src = "img/" + cur.id + "-bolge.png?v=8";
+    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=8";
     draw();
   }
   // wooden figures: the photo of the wood is shown as it is, and paint soaks into it like wood stain
