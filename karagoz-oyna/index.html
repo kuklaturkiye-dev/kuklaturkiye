@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karagöz ile Hacivat'ı Oynat · Kukla Türkiye</title>
+<meta name="description" content="Çocuklar için Karagöz oyunu: perdede Karagöz ile Hacivat'ı sürükleyip oynat, konuştur, Karagöz kafa atsın!">
+<meta name="theme-color" content="#7A1F12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AD%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#2A1A10;--red:#B23A26;--deep:#7A1F12;--gold:#F2B544;--cream:#FFF4E0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cream);
+  background:radial-gradient(ellipse at 50% 0%,#3A231A 0%,#1B1410 70%);-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+.top{max-width:1020px;margin:0 auto;padding:14px 16px 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top a.home{font-family:Georgia,serif;font-weight:700;font-size:20px;text-decoration:none;color:var(--cream)}
+.top a.home small{display:block;font-family:Inter,system-ui,sans-serif;font-size:11px;letter-spacing:.14em;color:var(--gold);font-weight:700}
+.top .sp{flex:1}
+h1{font-family:Georgia,"Times New Roman",serif;text-align:center;margin:6px 16px 2px;font-size:clamp(26px,6vw,42px);line-height:1.1}
+.lead{text-align:center;margin:0 16px 12px;color:#E4D3AE;font-size:16px}
+.pill{border:2px solid var(--gold);background:rgba(255,244,224,.06);color:var(--cream);border-radius:999px;padding:9px 14px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.pill:hover{background:rgba(242,181,68,.25)}
+.pill[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+.pill:disabled{opacity:.45;cursor:default}
+
+/* the Karagöz screen in its wooden frame */
+.wrap{max-width:1020px;margin:0 auto;padding:0 10px}
+.frame{position:relative;border-radius:10px;background:linear-gradient(#5A3A22,#3B2414);padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 0 0 3px #7A5432}
+.box{position:relative;width:100%;aspect-ratio:1000/560;overflow:hidden;border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{position:absolute;left:0;top:0;width:1000px;height:560px;transform-origin:0 0}
+.perde{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,#FFFDF4 0%,#FCEFCF 40%,#F1D59C 78%,#D7AE68 100%);
+  animation:flicker 3.2s infinite}
+@keyframes flicker{0%,100%{filter:brightness(1)}22%{filter:brightness(.97)}41%{filter:brightness(1.02)}63%{filter:brightness(.96)}80%{filter:brightness(1.01)}}
+.perde::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 70px rgba(110,60,15,.55)}
+.border{position:absolute;inset:0;pointer-events:none;border:10px solid transparent;
+  border-image:repeating-linear-gradient(45deg,#B23A26 0 12px,#F2B544 12px 18px,#2B5AA6 18px 30px,#F2B544 30px 36px) 12;z-index:6}
+.ground{position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(rgba(120,70,20,0),rgba(120,70,20,.18));pointer-events:none}
+
+.fig{position:absolute;left:0;top:0;width:202px;height:400px;cursor:grab;z-index:3;touch-action:none}
+.fig.drag{cursor:grabbing}
+.fig .turn,.fig .pose{position:absolute;inset:0;transform-origin:50% 100%}
+.fig .art{position:absolute;left:0;top:0;transform-origin:0 0;mix-blend-mode:multiply;filter:saturate(1.15)}
+.fig img{position:absolute;left:0;top:0;pointer-events:none;-webkit-user-drag:none}
+.fig.active .pose{filter:drop-shadow(0 0 10px rgba(255,190,90,.95))}
+.bubble{position:absolute;z-index:7;max-width:300px;background:#FFFFFF;color:var(--ink);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;
+  font:600 20px/1.35 Georgia,serif;box-shadow:0 4px 0 rgba(0,0,0,.2);pointer-events:none;opacity:0;transition:opacity .2s}
+.bubble.on{opacity:1}
+.bubble::after{content:"";position:absolute;bottom:-12px;left:var(--tail,40px);border:12px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.pat{position:absolute;z-index:8;font:900 64px Georgia,serif;color:#F2B544;-webkit-text-stroke:3px #2A1A10;pointer-events:none;opacity:0;transform:scale(.6)}
+.pat.on{animation:pat .7s ease-out}
+@keyframes pat{0%{opacity:0;transform:scale(.5) rotate(-10deg)}25%{opacity:1;transform:scale(1.15) rotate(6deg)}100%{opacity:0;transform:scale(1) rotate(0)}}
+.curt{position:absolute;top:0;bottom:0;width:50.5%;z-index:9;background:repeating-linear-gradient(90deg,#7A1F12 0 22px,#B23A26 22px 40px,#8E2A1A 40px 56px);
+  transition:transform 1.3s cubic-bezier(.6,.05,.3,1);box-shadow:0 0 30px rgba(0,0,0,.5)}
+.curt.l{left:0}.curt.r{right:0}
+.box.open .curt.l{transform:translateX(-100%)}.box.open .curt.r{transform:translateX(100%)}
+.hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:5;background:rgba(42,26,16,.8);color:var(--cream);border-radius:999px;padding:8px 16px;font:600 16px Inter,system-ui,sans-serif;pointer-events:none;transition:opacity .4s;white-space:nowrap}
+
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media (max-width:640px){.panels{grid-template-columns:1fr}}
+.panel{border:2px solid rgba(242,181,68,.5);border-radius:14px;padding:12px;background:rgba(0,0,0,.18)}
+.panel h2{margin:0 0 8px;font:700 22px Georgia,serif;display:flex;align-items:center;gap:8px;cursor:pointer}
+.panel h2 small{font:600 12px Inter,system-ui,sans-serif;color:#E4D3AE}
+.panel.active{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,181,68,.35)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+form.say{display:flex;gap:8px;max-width:640px;margin:8px auto}
+form.say input{flex:1;min-width:0;border-radius:999px;border:2px solid var(--gold);background:rgba(255,244,224,.08);color:var(--cream);padding:10px 16px;font:500 16px Inter,system-ui,sans-serif}
+.note{max-width:760px;margin:8px auto 4px;text-align:center;color:#E4D3AE;font-size:15px;min-height:22px}
+footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="home" href="../">Kukla Türkiye<small>OYUNLAR</small></a>
+  <span class="sp"></span>
+  <a class="pill" href="../oyunlar.html" style="text-decoration:none">🎮 Tüm oyunlar</a>
+</div>
+<h1>Karagöz ile Hacivat'ı Oynat</h1>
+<p class="lead">Tasvirleri perdede parmağınla sürükle; konuştur, döndür, zıplat. Karagöz kafa atsın!</p>
+
+<div class="wrap">
+  <div class="frame">
+    <div class="box" id="box">
+      <div class="stage" id="stage">
+        <div class="perde"></div>
+        <div class="ground"></div>
+        <div class="fig" id="kg" data-who="kg" aria-label="Karagöz tasviri">
+          <div class="turn"><div class="pose"><div class="art" style="width:324px;height:640px;transform:scale(.625)">
+            <img id="kgArm" src="img/karagoz-kol.webp" alt="" width="324" height="640" style="transform-origin:118px 232px">
+            <img src="img/karagoz-govde.webp" alt="Karagöz" width="324" height="640">
+          </div></div></div>
+        </div>
+        <div class="fig" id="hc" data-who="hc" aria-label="Hacivat tasviri" style="width:151px">
+          <div class="turn"><div class="pose"><div class="art" style="width:241px;height:640px;transform:scale(.625)">
+            <img src="img/hacivat.webp" alt="Hacivat" width="241" height="640">
+          </div></div></div>
+        </div>
+        <div class="bubble" id="bubKg"></div>
+        <div class="bubble" id="bubHc"></div>
+        <div class="pat" id="pat">PAT!</div>
+        <div class="hint" id="hint">☝ Tasvirleri sürükle</div>
+        <div class="border"></div>
+      </div>
+      <div class="curt l"></div><div class="curt r"></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="pill" id="open">🎺 Perdeyi aç</button>
+    <button class="pill" id="dialog">💬 Konuşsunlar</button>
+    <button class="pill" id="mic" aria-pressed="false">🎤 Sesimle konuştur</button>
+    <button class="pill" id="close">🌙 Perdeyi kapat</button>
+  </div>
+
+  <div class="panels">
+    <div class="panel" id="pKg">
+      <h2 data-who="kg">Karagöz <small>dokun, seç</small></h2>
+      <div class="btns">
+        <button class="pill" data-act="talk" data-who="kg">💬 Konuş</button>
+        <button class="pill" data-act="arm" data-who="kg">👋 Kolunu salla</button>
+        <button class="pill" data-act="butt" data-who="kg">💥 Kafa at</button>
+        <button class="pill" data-act="jump" data-who="kg">⤴ Zıpla</button>
+        <button class="pill" data-act="bow" data-who="kg">🙇 Selam ver</button>
+        <button class="pill" data-act="turn" data-who="kg">↔ Dön</button>
+      </div>
+    </div>
+    <div class="panel" id="pHc">
+      <h2 data-who="hc">Hacivat <small>dokun, seç</small></h2>
+      <div class="btns">
+        <button class="pill" data-act="talk" data-who="hc">💬 Konuş</button>
+        <button class="pill" data-act="ofof" data-who="hc">🎶 Of of!</button>
+        <button class="pill" data-act="jump" data-who="hc">⤴ Zıpla</button>
+        <button class="pill" data-act="bow" data-who="hc">🙇 Selam ver</button>
+        <button class="pill" data-act="turn" data-who="hc">↔ Dön</button>
+      </div>
+    </div>
+  </div>
+
+  <form class="say" id="say"><input id="sayText" maxlength="140" placeholder="Seçili tasvire bir şey söylet…" aria-label="Söyletilecek söz"><button class="pill" type="submit">Söyle</button></form>
+  <p class="note" id="note"></p>
+</div>
+<footer>Perdedeki Karagöz ve Hacivat geleneksel Karagöz tasvirleridir.<br>Ses kayıtların hiçbir yere gönderilmez; yalnızca bu sayfada, senin cihazında kullanılır.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var box = $("box"), stage = $("stage");
+  var W = 1000, H = 560, FLOOR = 548;
+
+  /* ---------- scale the 1000×560 stage to the box ---------- */
+  var scale = 1;
+  function fit() { scale = box.clientWidth / W; stage.style.transform = "scale(" + scale + ")"; }
+  window.addEventListener("resize", fit); fit();
+
+  /* ---------- figures ---------- */
+  function Fig(id, w, face, x) {
+    return { el: $(id), w: w, h: 400, x: x, y: 0, vx: 0, face: face, tilt: 0, lift: 0, push: 0, arm: 0, talk: 0, walk: 0, anim: null };
+  }
+  var F = { kg: Fig("kg", 202, 1, 330), hc: Fig("hc", 151, -1, 670) };   // Karagöz looks right, Hacivat looks left
+  F.kg.art = 1; F.hc.art = -1;   // which way each picture looks
+  var active = "kg";
+  function setActive(w) {
+    active = w;
+    F.kg.el.classList.toggle("active", w === "kg"); F.hc.el.classList.toggle("active", w === "hc");
+    $("pKg").classList.toggle("active", w === "kg"); $("pHc").classList.toggle("active", w === "hc");
+  }
+  setActive("kg");
+
+  /* ---------- dragging (each finger can hold one figure) ---------- */
+  var drags = {};
+  function toStage(e) { var r = box.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
+  ["kg", "hc"].forEach(function (w) {
+    var f = F[w];
+    f.el.addEventListener("pointerdown", function (e) {
+      e.preventDefault(); ctx();
+      var p = toStage(e);
+      drags[e.pointerId] = { w: w, dx: p.x - f.x, dy: p.y - (FLOOR - f.h + f.y), lastX: p.x };
+      f.el.setPointerCapture(e.pointerId); f.el.classList.add("drag"); setActive(w); hideHint();
+    });
+  });
+  box.addEventListener("pointermove", function (e) {
+    var d = drags[e.pointerId]; if (!d) return;
+    var f = F[d.w], p = toStage(e);
+    var nx = Math.max(f.w / 2 - 30, Math.min(W - f.w / 2 + 30, p.x - d.dx));
+    var top = p.y - d.dy;   // where the top of the figure should be
+    f.y = Math.max(-160, Math.min(0, top - (FLOOR - f.h)));   // can be lifted, never pushed below the screen edge
+    var moved = nx - f.x; f.x = nx;
+    f.walk += Math.abs(moved);
+    f.vx = f.vx * 0.6 + moved * 0.4;
+    if (Math.abs(p.x - d.lastX) > 40) {   // walking the other way turns the figure round
+      var dir = p.x > d.lastX ? 1 : -1;
+      if (dir !== f.face) { f.face = dir; tak(); }
+      d.lastX = p.x;
+    }
+  });
+  function endDrag(e) { var d = drags[e.pointerId]; if (!d) return; F[d.w].el.classList.remove("drag"); delete drags[e.pointerId]; }
+  box.addEventListener("pointerup", endDrag); box.addEventListener("pointercancel", endDrag);
+
+  /* ---------- little animations ---------- */
+  function animate(f, ms, step, done) {
+    var t0 = performance.now();
+    f.anim = { t0: t0, ms: ms, step: step, done: done };
+  }
+  var ease = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+
+  function jump(w) { var f = F[w]; animate(f, 650, function (t) { f.lift = Math.sin(t * Math.PI) * 120; f.tilt = Math.sin(t * Math.PI * 2) * 6; }, function () { f.lift = 0; f.tilt = 0; tak(); }); }
+  function bow(w) { var f = F[w]; animate(f, 1200, function (t) { f.tilt = Math.sin(t * Math.PI) * 28; }, function () { f.tilt = 0; }); say(w, w === "kg" ? "Buyurun efendim!" : "Hoş geldiniz efendim!"); }
+  function turn(w) { F[w].face *= -1; tak(); }
+  function swingArm(n) {
+    var f = F.kg; n = n || 3;
+    animate(f, 520 * n, function (t) { f.arm = -Math.sin(t * Math.PI * 2 * n) * 55 * Math.sin(t * Math.PI); }, function () { f.arm = 0; });
+  }
+  function headButt() {
+    var k = F.kg, h = F.hc;
+    var dir = h.x > k.x ? 1 : -1;
+    k.face = dir;
+    var startX = k.x, target = h.x - dir * (k.w / 2 + h.w / 2 - 40);
+    if (Math.abs(target - startX) > 360) target = startX + dir * 360;
+    var hit = false;
+    animate(k, 1300, function (t) {
+      if (t < 0.55) { k.x = startX + (target - startX) * ease(t / 0.55); k.tilt = -Math.sin(t / 0.55 * Math.PI * 6) * 3; }
+      else if (t < 0.7) { var u = (t - 0.55) / 0.15; k.tilt = -u * 32 * 1; if (!hit && u > 0.7) { hit = true; bang(); } }
+      else { k.tilt = -32 * (1 - (t - 0.7) / 0.3); }
+    }, function () { k.tilt = 0; laugh(); });
+    function bang() {
+      pat(h); boom();
+      var hx = h.x;
+      animate(h, 1400, function (t) { h.x = Math.max(h.w / 2 - 30, Math.min(W - h.w / 2 + 30, hx + dir * 170 * ease(Math.min(1, t * 2.2)))); h.tilt = dir * (t < 0.6 ? Math.sin(t / 0.6 * Math.PI) * 40 : 0); h.lift = Math.max(0, Math.sin(t * Math.PI * 2.2) * 60 * (1 - t)); },
+        function () { h.tilt = 0; h.lift = 0; say("hc", pick(OUCH)); });
+    }
+  }
+  function laugh() { swingArm(2); say("kg", pick(KG_LAUGH)); }
+  function pat(f) {
+    var p = $("pat"); p.classList.remove("on"); void p.offsetWidth;
+    p.style.left = (f.x - 70) + "px"; p.style.top = (FLOOR - f.h + f.y - 10) + "px"; p.classList.add("on");
+  }
+
+  /* ---------- drawing loop ---------- */
+  function frame(now) {
+    ["kg", "hc"].forEach(function (w) {
+      var f = F[w];
+      if (f.anim) { var t = (now - f.anim.t0) / f.anim.ms; if (t >= 1) { var d = f.anim.done; f.anim = null; f.anim && 0; if (d) d(); } else f.anim.step(t); }
+      // walking wobble while dragged
+      var moving = Math.abs(f.vx) > 0.4;
+      f.vx *= 0.85;
+      var wob = moving ? Math.sin(f.walk / 18) * 5 : 0;
+      var step = moving ? Math.abs(Math.sin(f.walk / 18)) * 6 : 0;
+      // talking: a little nod up and down
+      var talkBob = f.talk * Math.sin(now / 70) * 5, talkTilt = f.talk * Math.sin(now / 110) * 3;
+      f.talk *= 0.9;
+      var top = FLOOR - f.h + f.y - f.lift - step - Math.abs(talkBob);
+      f.el.style.transform = "translate(" + (f.x - f.w / 2).toFixed(1) + "px," + top.toFixed(1) + "px)";
+      var flip = f.face === f.art ? 1 : -1;
+      f.el.querySelector(".turn").style.transform = "scaleX(" + flip + ")";
+      // positive tilt leans the figure the way it looks
+      f.el.querySelector(".pose").style.transform = "rotate(" + ((f.tilt + wob + talkTilt) * f.art).toFixed(2) + "deg)";
+      if (w === "kg") $("kgArm").style.transform = "rotate(" + (f.arm + (moving ? Math.sin(f.walk / 18) * 14 : 0) + f.talk * Math.sin(now / 90) * 10).toFixed(2) + "deg)";
+    });
+    placeBubble("kg"); placeBubble("hc");
+    // live voice from the microphone makes the chosen figure talk
+    if (mic.an) { var lv = level(); if (lv > 0.08) F[active].talk = Math.max(F[active].talk, Math.min(1, lv * 1.6)); }
+    if (speaking) F[speaking].talk = Math.max(F[speaking].talk, 0.8);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------- speech bubbles and voice ---------- */
+  var bub = { kg: $("bubKg"), hc: $("bubHc") }, bubTimer = {};
+  function placeBubble(w) {
+    var b = bub[w], f = F[w]; if (!b.classList.contains("on")) return;
+    var bw = b.offsetWidth, bh = b.offsetHeight;
+    var x = f.x - bw / 2 + f.face * 40; x = Math.max(12, Math.min(W - bw - 12, x));
+    var y = FLOOR - f.h + f.y - f.lift - bh - 14; y = Math.max(8, y);
+    b.style.left = x + "px"; b.style.top = y + "px";
+    b.style.setProperty("--tail", Math.max(16, Math.min(bw - 36, f.x - x - 12)) + "px");
+  }
+  var trVoice = null, maleVoice = false;
+  function pickVoice() {
+    if (!window.speechSynthesis) return;
+    var vs = speechSynthesis.getVoices().filter(function (v) { return /^tr/i.test(v.lang); });
+    var m = vs.filter(function (v) { return /tolga|cem|ahmet|mehmet|emre|murat|kerem|male|erkek/i.test(v.name) && !/female/i.test(v.name); })[0];
+    trVoice = m || vs[0] || null; maleVoice = !!m;
+  }
+  if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  var speaking = null, queue = [];
+  function say(w, text, then) {
+    var b = bub[w]; b.textContent = text; b.classList.add("on");
+    clearTimeout(bubTimer[w]);
+    var ms = 900 + text.length * 70;
+    var finish = function () { if (speaking === w) speaking = null; bubTimer[w] = setTimeout(function () { b.classList.remove("on"); }, 500); if (then) then(); };
+    speaking = w;
+    if (window.speechSynthesis && trVoice) {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text); u.voice = trVoice; u.lang = trVoice.lang;
+      // Karagöz a deep voice, Hacivat a finer one
+      u.pitch = w === "kg" ? (maleVoice ? 0.75 : 0.45) : (maleVoice ? 1.15 : 0.75); u.rate = w === "kg" ? 1.0 : 1.08;
+      var done = false, end = function () { if (!done) { done = true; finish(); } };
+      u.onend = end; u.onerror = end; setTimeout(end, ms + 4000);
+      speechSynthesis.speak(u);
+    } else setTimeout(finish, ms);
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  var KG_LINES = ["Hacivat, nerdesin be!", "Karnım zil çalıyor, önce bir simit!", "Ben bu işten hiçbir şey anlamadım!", "Haydi bakalım, oyun başlasın!", "Ne diyon be Hacivat, Türkçe konuş!", "Kim çağırdı beni? Geldim işte!"];
+  var HC_LINES = ["Efendim, ne güzel bir gün!", "Aman Karagözüm, biraz edepli ol!", "Lisan-ı münasiple konuşalım Karagözüm.", "Hay hay! Hoş geldin, safa geldin!", "Karagözüm, sana bir ilim öğreteyim.", "Bu ne hal Karagözüm, bu ne hal!"];
+  var KG_LAUGH = ["Ha ha ha! Al sana Hacivat!", "Kafa sağlam mı Hacivat?", "Ben demedim mi, laf çok uzadı!"];
+  var OUCH = ["Of başım! Yine yaptın yapacağını!", "Aman Karagöz, kafam gitti!", "Ah! Bu ne biçim sohbet!"];
+  var DIALOGS = [
+    [["hc", "Hay hay! Hoş geldin Karagözüm, safa geldin!"], ["kg", "Hoş bulduk Hacivat! Karnım aç, ondan sesim çıkmıyor."], ["hc", "Ah Karagözüm, sohbet karın doyurmaz mı?"], ["kg", "Doyurur doyurur! Sen anlat, ben yerim!"]],
+    [["hc", "Karagözüm, bugün sana bir ilim öğreteyim."], ["kg", "İlim mi? Onun içine peynir koyuyorlar mı?"], ["hc", "Peynir değil Karagözüm, bilgi, bilgi!"], ["kg", "Bilgi mi? Bilgiyi bil, bana simit ver!"]],
+    [["hc", "Lisan-ı münasiple konuş Karagözüm!"], ["kg", "Lisan mısır mı? Haşlarsın, yersin!"], ["hc", "Of of! Anlatamadım gitti!"], ["kg", "Ben anladım: acıktın sen de!"]],
+    [["hc", "Bak Karagöz, şu güzel havada bir gezinti yapalım."], ["kg", "Gezelim ama yolda sen ısmarlarsın!"], ["hc", "Ben mi? Kesemde bir akçe yok!"], ["kg", "O zaman ben de yürümem, otururum!"]]
+  ];
+  var dIdx = 0;
+  function playDialog() {
+    var d = DIALOGS[dIdx++ % DIALOGS.length], i = 0;
+    $("dialog").disabled = true;
+    (function next() {
+      if (i >= d.length) { $("dialog").disabled = false; return; }
+      var line = d[i++];
+      setTimeout(function () { say(line[0], line[1], next); }, i === 1 ? 0 : 250);
+    })();
+  }
+
+  /* ---------- sounds ---------- */
+  var ac = null;
+  function ctx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (ac && ac.state === "suspended") ac.resume(); return ac; }
+  function tak() {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.08);
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.12);
+  }
+  function boom() {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime, n = c.createBuffer(1, c.sampleRate * 0.25, c.sampleRate), d = n.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    var s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+    s.buffer = n; f.type = "lowpass"; f.frequency.value = 900; g.gain.value = 0.9;
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+    var o = c.createOscillator(), g2 = c.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.25);
+    g2.gain.setValueAtTime(0.6, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t + 0.32);
+  }
+  // the nareke: the little reed whistle that opens a Karagöz play
+  function nareke() {
+    var c = ctx(); if (!c) return;
+    var t = c.currentTime, o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(), g = c.createGain();
+    o.type = "sawtooth"; v.frequency.value = 7; vg.gain.value = 25; v.connect(vg); vg.connect(o.frequency);
+    var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1500; f.Q.value = 2;
+    [[0, 1100], [0.35, 1400], [0.6, 1250], [0.9, 1600], [1.3, 1500], [1.6, 1700]].forEach(function (p) { o.frequency.linearRampToValueAtTime(p[1], t + p[0]); });
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05);
+    g.gain.setValueAtTime(0.25, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); v.start(t); o.stop(t + 2); v.stop(t + 2);
+  }
+
+  /* ---------- microphone ---------- */
+  var mic = { stream: null, an: null, buf: null };
+  function level() {
+    mic.an.getByteTimeDomainData(mic.buf); var s = 0;
+    for (var i = 0; i < mic.buf.length; i++) { var x = (mic.buf[i] - 128) / 128; s += x * x; }
+    return Math.sqrt(s / mic.buf.length) * 4;
+  }
+  $("mic").addEventListener("click", function () {
+    var b = this;
+    if (mic.stream) { mic.stream.getTracks().forEach(function (t) { t.stop(); }); mic.stream = null; mic.an = null; b.setAttribute("aria-pressed", "false"); note(""); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { note("Bu tarayıcıda mikrofon kullanılamıyor."); return; }
+    var c = ctx();
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      mic.stream = st; var src = c.createMediaStreamSource(st); mic.an = c.createAnalyser(); mic.an.fftSize = 1024; mic.buf = new Uint8Array(mic.an.fftSize); src.connect(mic.an);
+      b.setAttribute("aria-pressed", "true"); note("Konuş: seçili tasvir (" + (active === "kg" ? "Karagöz" : "Hacivat") + ") seninle birlikte konuşur. Diğerini seçmek için ona dokun.");
+    }).catch(function () { note("Mikrofon izni verilmedi."); });
+  });
+
+  /* ---------- buttons ---------- */
+  function note(t) { $("note").textContent = t; }
+  function hideHint() { $("hint").style.opacity = "0"; }
+  document.querySelectorAll("[data-act]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      ctx(); var w = b.dataset.who, a = b.dataset.act; setActive(w); hideHint();
+      if (a === "talk") say(w, pick(w === "kg" ? KG_LINES : HC_LINES));
+      else if (a === "arm") swingArm(3);
+      else if (a === "butt") headButt();
+      else if (a === "jump") jump(w);
+      else if (a === "bow") bow(w);
+      else if (a === "turn") turn(w);
+      else if (a === "ofof") { say("hc", "Of of! Yâr bana bir eğlence!"); bow("hc"); }
+    });
+  });
+  document.querySelectorAll(".panel h2").forEach(function (h) { h.addEventListener("click", function () { setActive(h.dataset.who); }); });
+  $("dialog").addEventListener("click", function () { ctx(); playDialog(); });
+  $("say").addEventListener("submit", function (e) {
+    e.preventDefault(); var t = $("sayText").value.trim(); if (!t) return; ctx(); say(active, t); $("sayText").value = "";
+  });
+  function openStage() {
+    ctx(); nareke();
+    box.classList.add("open");
+    // both come in from the sides
+    var k = F.kg, h = F.hc; k.x = -120; h.x = W + 120; k.face = 1; h.face = -1;
+    animate(k, 1600, function (t) { k.x = -120 + (330 + 120) * ease(t); k.walk += 4; k.vx = 2; });
+    animate(h, 1600, function (t) { h.x = W + 120 - (W + 120 - 670) * ease(t); h.walk += 4; h.vx = 2; }, function () { setTimeout(function () { say("hc", "Of of! Yâr bana bir eğlence!"); }, 200); });
+    $("open").textContent = "🎺 Baştan başlat";
+  }
+  $("open").addEventListener("click", openStage);
+  $("close").addEventListener("click", function () {
+    ctx();
+    say("kg", "Yıktın perdeyi, eyledin viran; varayım sahibine haber vereyim heman!", function () {
+      say("kg", "Her ne kadar sürç-i lisan ettikse affola!", function () { box.classList.remove("open"); $("open").textContent = "🎺 Perdeyi aç"; });
+    });
+  });
+  // the curtain opens by itself the first time anyone touches the stage
+  box.addEventListener("pointerdown", function () { if (!box.classList.contains("open")) openStage(); }, true);
+  setTimeout(function () { if (!box.classList.contains("open")) { box.classList.add("open"); } }, 900);
+
+  window.__perde = { F: F, say: say, headButt: headButt, swingArm: swingArm };
+})();
+</script>
+</body>
+</html>
