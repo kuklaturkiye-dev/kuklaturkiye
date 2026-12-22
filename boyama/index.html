@@ -88,11 +88,11 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   </div>
   <p class="note" id="note"></p>
 </div>
-<footer>Resimler geleneksel Karagöz tasvirlerinden, Serkan Bilgin'in Karagöz ve Hacivat çizimlerinden ve Kukla Türkiye'nin ipli kuklalarından hazırlandı.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
+<footer>Resimler geleneksel Karagöz tasvirlerinden, Serkan Bilgin'in Karagöz ve Hacivat çizimlerinden ve ahşap tasvirlerinden ve Kukla Türkiye'nin ipli kuklalarından hazırlandı.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
 <script>
 (function () {
   "use strict";
-  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471}, {"id": "hacivat", "name": "Hacivat", "kind": "cizim", "w": 538, "h": 1507}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "tahta-kukla", "name": "Tahta Kukla", "kind": "cizim", "w": 688, "h": 1517}, {"id": "ibis", "name": "İbiş", "kind": "kukla", "w": 485, "h": 920}, {"id": "asci", "name": "Aşçı", "kind": "kukla", "w": 644, "h": 920}, {"id": "noel-baba", "name": "Noel Baba", "kind": "kukla", "w": 748, "h": 920}, {"id": "clown", "name": "Clown", "kind": "kukla", "w": 519, "h": 920}, {"id": "uzun-burun", "name": "Uzun Burun", "kind": "kukla", "w": 379, "h": 920}];
+  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471, "pal": "karagoz-oyma"}, {"id": "hacivat", "name": "Hacivat", "kind": "cizim", "w": 538, "h": 1507, "pal": "hacivat-oyma"}, {"id": "karagoz-oyma", "name": "Karagöz (ahşap)", "kind": "oyma", "w": 746, "h": 1439}, {"id": "hacivat-oyma", "name": "Hacivat (ahşap)", "kind": "oyma", "w": 591, "h": 1403}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "tahta-kukla", "name": "Tahta Kukla", "kind": "cizim", "w": 688, "h": 1517}, {"id": "ibis", "name": "İbiş", "kind": "kukla", "w": 485, "h": 920}, {"id": "asci", "name": "Aşçı", "kind": "kukla", "w": 644, "h": 920}, {"id": "noel-baba", "name": "Noel Baba", "kind": "kukla", "w": 748, "h": 920}, {"id": "clown", "name": "Clown", "kind": "kukla", "w": 519, "h": 920}, {"id": "uzun-burun", "name": "Uzun Burun", "kind": "kukla", "w": 379, "h": 920}];
   var COLORS = ["#E53935","#B23A26","#FB8C00","#FDD835","#F2B544","#8BC34A","#2E7D32","#26A69A","#29B6F6","#1E4FA3","#7E57C2","#EC407A","#F8BBD0","#FFE0BD","#E0AC69","#8D5524","#5D4037","#9E9E9E","#2A1A10","#FFFFFF"];
   var $ = function (id) { return document.getElementById(id); };
   var cv = $("cv"), cx = cv.getContext("2d");
@@ -103,17 +103,26 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   // pictures
   PICS.forEach(function (p, i) {
     var b = document.createElement("button"); b.className = "pick"; b.setAttribute("aria-pressed", "false"); b.dataset.i = i;
-    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=5" alt="" loading="lazy">' + p.name;
+    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=6" alt="" loading="lazy">' + p.name;
     b.addEventListener("click", function () { load(i); });
     $("picks").appendChild(b);
   });
-  // palette
-  COLORS.forEach(function (c, i) {
-    var b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.setAttribute("aria-label", "Renk " + (i + 1));
-    b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
-    b.addEventListener("click", function () { color = c; document.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "erase") setTool("brush"); });
-    $("pal").appendChild(b);
-  });
+  // palette: every colour for most pictures; only Karagöz's and Hacivat's own colours for them
+  var strict = null;   // {answer: {areaId: colour}} when the right colours must be used
+  function palette(list) {
+    $("pal").innerHTML = ""; color = list[0];
+    list.forEach(function (c, i) {
+      var b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.setAttribute("aria-label", "Renk " + (i + 1));
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      b.addEventListener("click", function () { color = c; document.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "erase") setTool(strict ? "fill" : "brush"); });
+      $("pal").appendChild(b);
+    });
+  }
+  var renk = {};
+  function getRenk(id, done) {
+    if (renk[id]) return done(renk[id]);
+    fetch("img/" + id + "-renk.json?v=6").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
+  }
   function setTool(t) { tool = t; document.querySelectorAll("[data-tool]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tool === t)); }); }
   document.querySelectorAll("[data-tool]").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
   document.querySelectorAll("[data-size]").forEach(function (b) { b.addEventListener("click", function () { size = +b.dataset.size; document.querySelectorAll("[data-size]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "fill") setTool("brush"); }); });
@@ -126,7 +135,24 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     px.fillStyle = "#FFFFFF"; px.fillRect(0, 0, cur.w, cur.h);
     var saved = store[cur.id]; undo = saved ? saved.undo : [];
     if (saved) px.putImageData(saved.img, 0, 0);
-    $("ref").src = "img/" + cur.id + "-kucuk.webp";
+    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=6";
+    strict = null; palette(COLORS);
+    document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = ""; });
+    note("");
+    var palId = cur.kind === "oyma" ? cur.id : cur.pal;
+    if (palId) {
+      var want = cur.id;
+      getRenk(palId, function (j) {
+        if (!j || cur.id !== want) return;
+        palette(j.palette);
+        if (cur.kind === "oyma") {
+          // Karagöz and Hacivat have their own colours: each part takes only its right colour
+          strict = j; setTool("fill");
+          document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = "none"; });
+          note("Karagöz ile Hacivat'ın renkleri bellidir: her parçayı kendi rengiyle boya. 👀 Aslı'na bakabilirsin.");
+        } else note("Karagöz ile Hacivat'ın kendi renkleri var; yalnız o renklerle boyayabilirsin.");
+      });
+    }
     // drawings have no "original colours" to show
     $("refBtn").style.display = cur.kind === "cizim" ? "none" : ""; if (cur.kind === "cizim") $("ref").classList.remove("on");
     regionData = null; regionIdx = {};
@@ -136,8 +162,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       var ids = new Int32Array(cur.w * cur.h); for (var k = 0; k < ids.length; k++) ids[k] = d[k * 4] * 256 + d[k * 4 + 1];
       regionData = ids;
     };
-    rimg.src = "img/" + cur.id + "-bolge.png?v=5";
-    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=5";
+    rimg.src = "img/" + cur.id + "-bolge.png?v=6";
+    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=6";
     draw();
   }
   function draw() {
@@ -151,6 +177,13 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (!regionData) { note("Resim yükleniyor, bir saniye…"); return; }
     var x = Math.floor(p.x), y = Math.floor(p.y); if (x < 0 || y < 0 || x >= cur.w || y >= cur.h) return;
     var id = regionData[y * cur.w + x]; if (!id) return;
+    if (strict && strict.answer[id] && strict.answer[id].toLowerCase() !== color.toLowerCase()) {
+      // wrong colour for this part: say so and show the right one
+      var right = strict.answer[id];
+      $("note").innerHTML = 'Bu parça bu renkte değil. Doğru renk: <span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;border:2px solid #fff;background:' + right + '"></span>';
+      document.querySelectorAll(".sw").forEach(function (x) { if (x.style.background && rgb2hex(x.style.background) === right.toLowerCase()) { x.animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 500, iterations: 2 }); } });
+      boop(); return;
+    }
     var list = regionIdx[id];
     if (!list) { var tmp = []; for (var k = 0; k < regionData.length; k++) if (regionData[k] === id) tmp.push(k); list = regionIdx[id] = Int32Array.from(tmp); }
     pushUndo();
@@ -161,7 +194,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   var drawing = null;
   cv.addEventListener("pointerdown", function (e) {
     e.preventDefault(); var p = pos(e);
-    if (tool === "fill") { fill(p); return; }
+    if (tool === "fill" || strict) { fill(p); return; }
     pushUndo(); drawing = p; cv.setPointerCapture(e.pointerId); stroke(p, p);
   });
   cv.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); stroke(drawing, p); drawing = p; });
@@ -180,6 +213,12 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   $("print").addEventListener("click", function () { window.print(); });
   $("refBtn").addEventListener("click", function () { var on = $("ref").classList.toggle("on"); this.setAttribute("aria-pressed", String(on)); });
   function note(t) { $("note").textContent = t; }
+  function rgb2hex(s) { var m = s.match(/\d+/g); return m ? "#" + m.slice(0, 3).map(function (v) { return ("0" + (+v).toString(16)).slice(-2); }).join("") : s; }
+  function boop() {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.2);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.26); } catch (e) { }
+  }
   // a tiny "blop" when a part is filled
   var ac = null;
   function pop() {
@@ -190,7 +229,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.16); } catch (e) { }
   }
   load(0);
-  window.__boya = { fill: fill, load: load, setTool: setTool };
+  window.__boya = { fill: fill, load: load, setTool: setTool, st: function () { return { strict: strict, cur: cur, ids: regionData, color: color }; } };
 })();
 </script>
 </body>
