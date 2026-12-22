@@ -109,7 +109,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   // pictures
   PICS.forEach(function (p, i) {
     var b = document.createElement("button"); b.className = "pick"; b.setAttribute("aria-pressed", "false"); b.dataset.i = i;
-    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=10" alt="" loading="lazy">' + p.name;
+    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=11" alt="" loading="lazy">' + p.name;
     b.addEventListener("click", function () { load(i); });
     $("picks").appendChild(b);
   });
@@ -134,7 +134,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   var renk = {};
   function getRenk(id, done) {
     if (renk[id]) return done(renk[id]);
-    fetch("img/" + id + "-renk.json?v=10").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
+    fetch("img/" + id + "-renk.json?v=11").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
   }
   function setTool(t) { tool = t; document.querySelectorAll("[data-tool]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tool === t)); }); }
   document.querySelectorAll("[data-tool]").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
@@ -150,12 +150,12 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (!isWood) { px.fillStyle = "#FFFFFF"; px.fillRect(0, 0, cur.w, cur.h); }
     wood = tex = null;
     if (isWood) {
-      wood = new Image(); wood.onload = draw; wood.src = "img/" + cur.id + "-foto.webp?v=10";
-      tex = new Image(); tex.onload = draw; tex.src = "img/" + cur.id + "-doku.webp?v=10";
+      wood = new Image(); wood.onload = draw; wood.src = "img/" + cur.id + "-foto.webp?v=11";
+      tex = new Image(); tex.onload = draw; tex.src = "img/" + cur.id + "-doku.webp?v=11";
     }
     var saved = store[cur.id]; undo = saved ? saved.undo : [];
     if (saved) px.putImageData(saved.img, 0, 0);
-    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=10";
+    $("ref").src = "img/" + cur.id + "-kucuk.webp?v=11";
     strict = null; palette(COLORS); $("modeBox").style.display = "none";
     document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = ""; });
     note("");
@@ -180,8 +180,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       var ids = new Int32Array(cur.w * cur.h); for (var k = 0; k < ids.length; k++) ids[k] = d[k * 4] * 256 + d[k * 4 + 1];
       regionData = ids;
     };
-    rimg.src = "img/" + cur.id + "-bolge.png?v=10";
-    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=10";
+    rimg.src = "img/" + cur.id + "-bolge.png?v=11";
+    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=11";
     draw();
   }
   // wooden figures: the photo of the wood is shown as it is, and paint soaks into it like wood stain
