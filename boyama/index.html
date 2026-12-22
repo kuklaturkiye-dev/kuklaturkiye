@@ -88,11 +88,11 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   </div>
   <p class="note" id="note"></p>
 </div>
-<footer>Resimler geleneksel Karagöz tasvirlerinden ve Kukla Türkiye'nin ipli kuklalarından hazırlandı.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
+<footer>Resimler geleneksel Karagöz tasvirlerinden, Serkan Bilgin'in Karagöz çiziminden ve Kukla Türkiye'nin ipli kuklalarından hazırlandı.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
 <script>
 (function () {
   "use strict";
-  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "tasvir", "w": 495, "h": 920}, {"id": "hacivat", "name": "Hacivat", "kind": "tasvir", "w": 383, "h": 920}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "ibis", "name": "İbiş", "kind": "kukla", "w": 485, "h": 920}, {"id": "asci", "name": "Aşçı", "kind": "kukla", "w": 644, "h": 920}, {"id": "noel-baba", "name": "Noel Baba", "kind": "kukla", "w": 748, "h": 920}, {"id": "clown", "name": "Clown", "kind": "kukla", "w": 519, "h": 920}, {"id": "uzun-burun", "name": "Uzun Burun", "kind": "kukla", "w": 379, "h": 920}];
+  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471}, {"id": "hacivat", "name": "Hacivat", "kind": "tasvir", "w": 383, "h": 920}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "ibis", "name": "İbiş", "kind": "kukla", "w": 485, "h": 920}, {"id": "asci", "name": "Aşçı", "kind": "kukla", "w": 644, "h": 920}, {"id": "noel-baba", "name": "Noel Baba", "kind": "kukla", "w": 748, "h": 920}, {"id": "clown", "name": "Clown", "kind": "kukla", "w": 519, "h": 920}, {"id": "uzun-burun", "name": "Uzun Burun", "kind": "kukla", "w": 379, "h": 920}];
   var COLORS = ["#E53935","#B23A26","#FB8C00","#FDD835","#F2B544","#8BC34A","#2E7D32","#26A69A","#29B6F6","#1E4FA3","#7E57C2","#EC407A","#F8BBD0","#FFE0BD","#E0AC69","#8D5524","#5D4037","#9E9E9E","#2A1A10","#FFFFFF"];
   var $ = function (id) { return document.getElementById(id); };
   var cv = $("cv"), cx = cv.getContext("2d");
@@ -103,7 +103,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   // pictures
   PICS.forEach(function (p, i) {
     var b = document.createElement("button"); b.className = "pick"; b.setAttribute("aria-pressed", "false"); b.dataset.i = i;
-    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp" alt="" loading="lazy">' + p.name;
+    b.innerHTML = '<img src="img/' + p.id + '-kucuk.webp?v=2" alt="" loading="lazy">' + p.name;
     b.addEventListener("click", function () { load(i); });
     $("picks").appendChild(b);
   });
@@ -127,6 +127,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     var saved = store[cur.id]; undo = saved ? saved.undo : [];
     if (saved) px.putImageData(saved.img, 0, 0);
     $("ref").src = "img/" + cur.id + "-kucuk.webp";
+    // drawings have no "original colours" to show
+    $("refBtn").style.display = cur.kind === "cizim" ? "none" : ""; if (cur.kind === "cizim") $("ref").classList.remove("on");
     regionData = null; regionIdx = {};
     var rimg = new Image(); rimg.onload = function () {
       var c = document.createElement("canvas"); c.width = cur.w; c.height = cur.h; var r = c.getContext("2d");
@@ -134,8 +136,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       var ids = new Int32Array(cur.w * cur.h); for (var k = 0; k < ids.length; k++) ids[k] = d[k * 4] * 256 + d[k * 4 + 1];
       regionData = ids;
     };
-    rimg.src = "img/" + cur.id + "-bolge.png";
-    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp";
+    rimg.src = "img/" + cur.id + "-bolge.png?v=2";
+    sketch = new Image(); sketch.onload = draw; sketch.src = "img/" + cur.id + "-cizgi.webp?v=2";
     draw();
   }
   function draw() {
