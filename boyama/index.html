@@ -79,6 +79,10 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
           <button class="pill" id="mFree" aria-pressed="false">🎨 Serbest</button>
         </div>
       </div>
+      <a class="box" id="kitBox" style="display:none;text-decoration:none;color:inherit" target="_blank" rel="noopener">
+        <h2>🛒 BU AHŞAP KİT SATILIK</h2>
+        <div style="font-size:14px;line-height:1.45;color:#E4D3AE">Eklemli ahşap tasviri evde gerçekten boyayın. Fiyat için <b style="color:#7FE0A0">💬 WhatsApp'tan yazın</b>.</div>
+      </a>
       <div class="box"><h2>RENKLER</h2><div class="pal" id="pal"></div></div>
       <div class="box">
         <div class="tools">
@@ -155,6 +159,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (saved) px.putImageData(saved.img, 0, 0);
     $("ref").src = "img/" + cur.id + "-kucuk.webp?v=13";
     strict = null; palette(COLORS); $("modeBox").style.display = "none";
+    var kit = cur.kind === "oyma";
+    $("kitBox").style.display = kit ? "" : "none";
+    if (kit) $("kitBox").href = "https://wa.me/905053257032?text=" + encodeURIComponent("Merhaba, Kukla Türkiye sitesindeki satılık ahşap " + (cur.id.indexOf("karagoz") === 0 ? "Karagöz" : "Hacivat") + " boyama kiti için fiyat öğrenmek istiyorum.");
     document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = ""; });
     note("");
     var palId = cur.kind === "oyma" ? cur.id : cur.pal;
