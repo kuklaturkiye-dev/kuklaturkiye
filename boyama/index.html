@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boyama · Karagöz, Hacivat ve Kuklalar · Kukla Türkiye</title>
-<meta name="description" content="Çocuklar için boyama oyunu: Karagöz, Hacivat, Zenne, İbiş, Pinokyo ve öteki kuklaları boya; kaydet ya da yazdır.">
+<meta name="description" content="Çocuklar için boyama oyunu: Karagöz, Hacivat, Zenne ve öteki Karagöz tasvirlerini ve tahta kuklayı boya; kaydet ya da yazdır.">
 <meta name="theme-color" content="#7A1F12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
 <style>
@@ -88,11 +88,11 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   </div>
   <p class="note" id="note"></p>
 </div>
-<footer>Resimler geleneksel Karagöz tasvirlerinden, Serkan Bilgin'in Karagöz ve Hacivat çizimlerinden ve ahşap tasvirlerinden ve Kukla Türkiye'nin ipli kuklalarından hazırlandı.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
+<footer>Resimler geleneksel Karagöz tasvirlerinden, Serkan Bilgin'in Karagöz ve Hacivat çizimlerinden ve ahşap tasvirlerinden hazırlandı.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
 <script>
 (function () {
   "use strict";
-  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471, "pal": "karagoz-oyma"}, {"id": "hacivat", "name": "Hacivat", "kind": "cizim", "w": 538, "h": 1507, "pal": "hacivat-oyma"}, {"id": "karagoz-oyma", "name": "Karagöz (ahşap)", "kind": "oyma", "w": 746, "h": 1439}, {"id": "hacivat-oyma", "name": "Hacivat (ahşap)", "kind": "oyma", "w": 591, "h": 1403}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "tahta-kukla", "name": "Tahta Kukla", "kind": "cizim", "w": 688, "h": 1517}, {"id": "ibis", "name": "İbiş", "kind": "kukla", "w": 485, "h": 920}, {"id": "asci", "name": "Aşçı", "kind": "kukla", "w": 644, "h": 920}, {"id": "noel-baba", "name": "Noel Baba", "kind": "kukla", "w": 748, "h": 920}, {"id": "clown", "name": "Clown", "kind": "kukla", "w": 519, "h": 920}, {"id": "uzun-burun", "name": "Uzun Burun", "kind": "kukla", "w": 379, "h": 920}];
+  var PICS = [{"id": "karagoz", "name": "Karagöz", "kind": "cizim", "w": 599, "h": 1471, "pal": "karagoz-oyma"}, {"id": "hacivat", "name": "Hacivat", "kind": "cizim", "w": 538, "h": 1507, "pal": "hacivat-oyma"}, {"id": "karagoz-oyma", "name": "Karagöz (ahşap)", "kind": "oyma", "w": 746, "h": 1439}, {"id": "hacivat-oyma", "name": "Hacivat (ahşap)", "kind": "oyma", "w": 591, "h": 1403}, {"id": "zenne", "name": "Zenne", "kind": "tasvir", "w": 418, "h": 920}, {"id": "tuzsuz", "name": "Tuzsuz Deli Bekir", "kind": "tasvir", "w": 416, "h": 920}, {"id": "celebi", "name": "Çelebi", "kind": "tasvir", "w": 373, "h": 920}, {"id": "beberuhi", "name": "Beberuhi", "kind": "tasvir", "w": 504, "h": 920}, {"id": "himmet", "name": "Tiryaki Himmet", "kind": "tasvir", "w": 394, "h": 920}, {"id": "laz", "name": "Laz", "kind": "tasvir", "w": 401, "h": 920}, {"id": "arap", "name": "Arap", "kind": "tasvir", "w": 445, "h": 920}, {"id": "tahta-kukla", "name": "Tahta Kukla", "kind": "cizim", "w": 688, "h": 1517}];
   var COLORS = ["#E53935","#B23A26","#FB8C00","#FDD835","#F2B544","#8BC34A","#2E7D32","#26A69A","#29B6F6","#1E4FA3","#7E57C2","#EC407A","#F8BBD0","#FFE0BD","#E0AC69","#8D5524","#5D4037","#9E9E9E","#2A1A10","#FFFFFF"];
   var $ = function (id) { return document.getElementById(id); };
   var cv = $("cv"), cx = cv.getContext("2d");
