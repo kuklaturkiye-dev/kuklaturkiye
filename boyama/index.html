@@ -73,6 +73,12 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
           <button class="pill" data-size="36" aria-pressed="false">Kalın</button>
         </div>
       </div>
+      <div class="box" id="modeBox" style="display:none"><h2>NASIL BOYAYALIM?</h2>
+        <div class="tools">
+          <button class="pill" id="mRight" aria-pressed="true">🎯 Doğru renkler</button>
+          <button class="pill" id="mFree" aria-pressed="false">🎨 Serbest</button>
+        </div>
+      </div>
       <div class="box"><h2>RENKLER</h2><div class="pal" id="pal"></div></div>
       <div class="box">
         <div class="tools">
@@ -108,13 +114,20 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     $("picks").appendChild(b);
   });
   // palette: every colour for most pictures; only Karagöz's and Hacivat's own colours for them
-  var strict = null;   // {answer: {areaId: colour}} when the right colours must be used
+  var strict = null, free = false;
+  function applyMode() {
+    var lock = strict && !free;
+    document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = lock ? "none" : ""; });
+    if (lock) setTool("fill");
+    $("mRight").setAttribute("aria-pressed", String(!free)); $("mFree").setAttribute("aria-pressed", String(free));
+    if (strict) note(free ? "Serbest boya: istediğin parçayı istediğin renge boya; yalnız Karagöz ile Hacivat'ın renkleri var." : "Karagöz ile Hacivat'ın renkleri bellidir: her parçayı kendi rengiyle boya. 👀 Aslı'na bakabilirsin.");
+  }   // {answer: {areaId: colour}} when the right colours must be used
   function palette(list) {
     $("pal").innerHTML = ""; color = list[0];
     list.forEach(function (c, i) {
       var b = document.createElement("button"); b.className = "sw"; b.style.background = c; b.setAttribute("aria-label", "Renk " + (i + 1));
       b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
-      b.addEventListener("click", function () { color = c; document.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "erase") setTool(strict ? "fill" : "brush"); });
+      b.addEventListener("click", function () { color = c; document.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "erase") setTool(strict && !free ? "fill" : "brush"); });
       $("pal").appendChild(b);
     });
   }
@@ -143,7 +156,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     var saved = store[cur.id]; undo = saved ? saved.undo : [];
     if (saved) px.putImageData(saved.img, 0, 0);
     $("ref").src = "img/" + cur.id + "-kucuk.webp?v=10";
-    strict = null; palette(COLORS);
+    strict = null; palette(COLORS); $("modeBox").style.display = "none";
     document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = ""; });
     note("");
     var palId = cur.kind === "oyma" ? cur.id : cur.pal;
@@ -154,9 +167,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
         palette(j.palette);
         if (cur.kind === "oyma") {
           // Karagöz and Hacivat have their own colours: each part takes only its right colour
-          strict = j; setTool("fill");
-          document.querySelectorAll('[data-tool="brush"],[data-tool="erase"],#sizes').forEach(function (x) { x.style.display = "none"; });
-          note("Karagöz ile Hacivat'ın renkleri bellidir: her parçayı kendi rengiyle boya. 👀 Aslı'na bakabilirsin.");
+          strict = j; $("modeBox").style.display = ""; applyMode();
         } else note("Karagöz ile Hacivat'ın kendi renkleri var; yalnız o renklerle boyayabilirsin.");
       });
     }
@@ -198,7 +209,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (!regionData) { note("Resim yükleniyor, bir saniye…"); return; }
     var x = Math.floor(p.x), y = Math.floor(p.y); if (x < 0 || y < 0 || x >= cur.w || y >= cur.h) return;
     var id = regionData[y * cur.w + x]; if (!id) return;
-    if (strict && strict.answer[id] && strict.answer[id].toLowerCase() !== color.toLowerCase()) {
+    if (strict && !free && strict.answer[id] && strict.answer[id].toLowerCase() !== color.toLowerCase()) {
       // wrong colour for this part: say so and show the right one
       var right = strict.answer[id];
       $("note").innerHTML = 'Bu parça bu renkte değil. Doğru renk: <span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;border:2px solid #fff;background:' + right + '"></span>';
@@ -215,7 +226,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   var drawing = null;
   cv.addEventListener("pointerdown", function (e) {
     e.preventDefault(); var p = pos(e);
-    if (tool === "fill" || strict) { fill(p); return; }
+    if (tool === "fill" || (strict && !free)) { fill(p); return; }
     pushUndo(); drawing = p; cv.setPointerCapture(e.pointerId); stroke(p, p);
   });
   cv.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); stroke(drawing, p); drawing = p; });
@@ -249,6 +260,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
       o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.16); } catch (e) { }
   }
+  $("mRight").addEventListener("click", function () { free = false; applyMode(); });
+  $("mFree").addEventListener("click", function () { free = true; applyMode(); });
   load(0);
   window.__boya = { fill: fill, load: load, setTool: setTool, st: function () { return { strict: strict, cur: cur, ids: regionData, color: color }; } };
 })();
