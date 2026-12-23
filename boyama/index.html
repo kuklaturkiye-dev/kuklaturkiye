@@ -66,6 +66,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
           <button class="pill" data-tool="fill" aria-pressed="true">🪣 Kova</button>
           <button class="pill" data-tool="brush" aria-pressed="false">🖌 Fırça</button>
           <button class="pill" data-tool="line" aria-pressed="false">📏 Düz çizgi</button>
+          <button class="pill" data-tool="sticker" aria-pressed="false">✨ Süsle</button>
           <button class="pill" data-tool="erase" aria-pressed="false">🧽 Silgi</button>
         </div>
         <div class="tools" style="margin-top:8px" id="sizes">
@@ -84,6 +85,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
         <h2>🛒 BU AHŞAP KİT SATILIK</h2>
         <div style="font-size:14px;line-height:1.45;color:#E4D3AE">Eklemli ahşap tasviri evde gerçekten boyayın. Fiyat için <b style="color:#7FE0A0">💬 WhatsApp'tan yazın</b>.</div>
       </a>
+      <div class="box" id="stBox" style="display:none"><h2>✨ SÜSLER <small style="font-weight:500;color:#E4D3AE">seç, resimde bir yere dokun · giysi ve saç seçtiğin renkte olur</small></h2>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="stList"></div>
+      </div>
       <div class="box" id="exBox" style="display:none"><h2>💡 ÖRNEK BOYAMALAR</h2>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="exList"></div>
         <img id="exBig" alt="" style="display:none;width:100%;margin-top:8px;border-radius:10px;background:#fff">
@@ -143,7 +147,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (renk[id]) return done(renk[id]);
     fetch("img/" + id + "-renk.json?v=13").then(function (r) { return r.json(); }).then(function (j) { renk[id] = j; done(j); }).catch(function () { done(null); });
   }
-  function setTool(t) { tool = t; document.querySelectorAll("[data-tool]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tool === t)); }); }
+  function setTool(t) {
+    var sb = document.getElementById("stBox"); if (sb) sb.style.display = t === "sticker" ? "" : "none"; tool = t; document.querySelectorAll("[data-tool]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.tool === t)); }); }
   document.querySelectorAll("[data-tool]").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
   document.querySelectorAll("[data-size]").forEach(function (b) { b.addEventListener("click", function () { size = +b.dataset.size; document.querySelectorAll("[data-size]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); if (tool === "fill") setTool("brush"); }); });
 
@@ -237,6 +242,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   cv.addEventListener("pointerdown", function (e) {
     e.preventDefault(); var p = pos(e);
     if (tool === "fill") { fill(p); return; }
+    if (tool === "sticker") { pushUndo(); STICK[sticker].draw(px, p.x, p.y, unit() * (size === 8 ? 0.7 : size === 36 ? 1.5 : 1), color); draw(); pop(); return; }
     clip = null;
     if (strict && !free && regionData) {
       // right colours: the brush stays inside the part it started in, and only with that part's colour
@@ -320,6 +326,69 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (big.style.display !== "none" && big.getAttribute("src") === src) { big.style.display = "none"; return; }
     big.src = src; big.alt = b.title; big.style.display = "block";
   });
+  /* ---------- decorations: eyes, brows, mouths, noses ---------- */
+  function unit() { return cur.w / 700; }
+  function E(g, x, y, rx, ry, fill, line, lw) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = lw || 4; g.strokeStyle = line; g.stroke(); } }
+  function L(g, pts, w, c, close, fill) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); if (close) g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (w) { g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = c; g.stroke(); } }
+  function Q(g, a, ctl, b, w, c) { g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(ctl[0], ctl[1], b[0], b[1]); g.lineWidth = w; g.lineCap = "round"; g.strokeStyle = c; g.stroke(); }
+  var INK = "#2A1A10";
+  var STICK = {
+    goz: { n: "Gözler", draw: function (g, x, y, k) { [-1, 1].forEach(function (d) { E(g, x + d * 34 * k, y, 22 * k, 26 * k, "#FFFFFF", INK, 4 * k); E(g, x + d * 34 * k + 4 * k, y + 4 * k, 10 * k, 12 * k, INK); E(g, x + d * 34 * k + 7 * k, y - 1 * k, 3.5 * k, 3.5 * k, "#FFFFFF"); }); } },
+    gozBuyuk: { n: "Kocaman göz", draw: function (g, x, y, k) { [-1, 1].forEach(function (d) { E(g, x + d * 42 * k, y, 32 * k, 32 * k, "#FFFFFF", INK, 5 * k); E(g, x + d * 42 * k, y + 6 * k, 15 * k, 15 * k, "#1E4FA3"); E(g, x + d * 42 * k, y + 6 * k, 7 * k, 7 * k, INK); E(g, x + d * 42 * k + 5 * k, y + 1 * k, 4 * k, 4 * k, "#FFFFFF"); }); } },
+    gozKirp: { n: "Göz kırpan", draw: function (g, x, y, k) { E(g, x - 34 * k, y, 22 * k, 26 * k, "#FFFFFF", INK, 4 * k); E(g, x - 30 * k, y + 4 * k, 10 * k, 12 * k, INK); Q(g, [x + 14 * k, y + 2 * k], [x + 34 * k, y - 16 * k], [x + 54 * k, y + 2 * k], 6 * k, INK); } },
+    kas: { n: "Kaşlar", draw: function (g, x, y, k) { [-1, 1].forEach(function (d) { Q(g, [x + d * 12 * k, y + 6 * k], [x + d * 34 * k, y - 14 * k], [x + d * 58 * k, y + 4 * k], 8 * k, INK); }); } },
+    kasKizgin: { n: "Kızgın kaş", draw: function (g, x, y, k) { [-1, 1].forEach(function (d) { L(g, [[x + d * 12 * k, y + 8 * k], [x + d * 56 * k, y - 10 * k]], 9 * k, INK); }); } },
+    gulen: { n: "Gülen ağız", draw: function (g, x, y, k) { Q(g, [x - 42 * k, y - 6 * k], [x, y + 40 * k], [x + 42 * k, y - 6 * k], 8 * k, "#A0302A"); } },
+    kahkaha: { n: "Kahkaha", draw: function (g, x, y, k) { g.beginPath(); g.moveTo(x - 44 * k, y - 8 * k); g.quadraticCurveTo(x, y + 58 * k, x + 44 * k, y - 8 * k); g.closePath(); g.fillStyle = "#8E1F1A"; g.fill(); g.lineWidth = 5 * k; g.strokeStyle = INK; g.stroke(); E(g, x, y + 16 * k, 16 * k, 8 * k, "#E86A7A"); L(g, [[x - 36 * k, y - 4 * k], [x + 36 * k, y - 4 * k]], 7 * k, "#FFFFFF"); } },
+    saskin: { n: "Şaşkın ağız", draw: function (g, x, y, k) { E(g, x, y, 15 * k, 20 * k, "#8E1F1A", INK, 5 * k); } },
+    burun: { n: "Burun", draw: function (g, x, y, k) { E(g, x, y, 15 * k, 12 * k, "#E8A67E", "#9A5B3A", 4 * k); } },
+    palyaco: { n: "Palyaço burnu", draw: function (g, x, y, k) { E(g, x, y, 24 * k, 24 * k, "#E53935", "#8E1F1A", 4 * k); E(g, x - 8 * k, y - 8 * k, 6 * k, 6 * k, "#FFB3B3"); } },
+    pinokyoSag: { n: "Pinokyo burnu →", draw: function (g, x, y, k) { L(g, [[x, y - 12 * k], [x + 120 * k, y - 2 * k], [x + 124 * k, y + 3 * k], [x, y + 12 * k]], 4 * k, "#7A4A28", true, "#D9A066"); E(g, x + 121 * k, y + 0.5 * k, 5 * k, 5 * k, "#C98A50"); } },
+    pinokyoSol: { n: "← Pinokyo burnu", draw: function (g, x, y, k) { L(g, [[x, y - 12 * k], [x - 120 * k, y - 2 * k], [x - 124 * k, y + 3 * k], [x, y + 12 * k]], 4 * k, "#7A4A28", true, "#D9A066"); E(g, x - 121 * k, y + 0.5 * k, 5 * k, 5 * k, "#C98A50"); } },
+    yanak: { n: "Pembe yanak", draw: function (g, x, y, k) { g.globalAlpha = 0.6; [-1, 1].forEach(function (d) { E(g, x + d * 60 * k, y, 22 * k, 15 * k, "#F28B9A"); }); g.globalAlpha = 1; } },
+    biyik: { n: "Bıyık", draw: function (g, x, y, k) { [-1, 1].forEach(function (d) { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + d * 25 * k, y - 18 * k, x + d * 55 * k, y - 6 * k, x + d * 70 * k, y - 24 * k); g.bezierCurveTo(x + d * 66 * k, y + 6 * k, x + d * 30 * k, y + 16 * k, x, y + 8 * k); g.fillStyle = INK; g.fill(); }); } },
+    dil: { n: "Dil çıkaran", draw: function (g, x, y, k) { Q(g, [x - 40 * k, y - 4 * k], [x, y + 30 * k], [x + 40 * k, y - 4 * k], 8 * k, "#A0302A"); g.beginPath(); g.moveTo(x - 14 * k, y + 10 * k); g.quadraticCurveTo(x - 16 * k, y + 44 * k, x, y + 44 * k); g.quadraticCurveTo(x + 16 * k, y + 44 * k, x + 14 * k, y + 10 * k); g.fillStyle = "#E86A7A"; g.fill(); g.lineWidth = 4 * k; g.strokeStyle = "#A0302A"; g.stroke(); } },
+    /* clothes and hair take the colour chosen in the palette */
+    tisort: { n: "Tişört", c: 1, draw: function (g, x, y, k, col) { col = col || "#29B6F6";
+      L(g, [[x - 40 * k, y - 110 * k], [x - 110 * k, y - 80 * k], [x - 135 * k, y - 20 * k], [x - 95 * k, y], [x - 85 * k, y - 35 * k], [x - 85 * k, y + 120 * k], [x + 85 * k, y + 120 * k], [x + 85 * k, y - 35 * k], [x + 95 * k, y], [x + 135 * k, y - 20 * k], [x + 110 * k, y - 80 * k], [x + 40 * k, y - 110 * k], [x, y - 85 * k]], 5 * k, INK, true, col);
+      Q(g, [x - 40 * k, y - 110 * k], [x, y - 70 * k], [x + 40 * k, y - 110 * k], 5 * k, INK); } },
+    ceket: { n: "Ceket", c: 1, draw: function (g, x, y, k, col) { col = col || "#5D4037";
+      L(g, [[x - 45 * k, y - 120 * k], [x - 110 * k, y - 95 * k], [x - 115 * k, y + 130 * k], [x - 5 * k, y + 130 * k], [x - 5 * k, y - 20 * k], [x - 30 * k, y - 120 * k]], 5 * k, INK, true, col);
+      L(g, [[x + 45 * k, y - 120 * k], [x + 110 * k, y - 95 * k], [x + 115 * k, y + 130 * k], [x + 5 * k, y + 130 * k], [x + 5 * k, y - 20 * k], [x + 30 * k, y - 120 * k]], 5 * k, INK, true, col);
+      L(g, [[x - 45 * k, y - 120 * k], [x - 70 * k, y - 40 * k], [x - 5 * k, y - 20 * k]], 5 * k, INK); L(g, [[x + 45 * k, y - 120 * k], [x + 70 * k, y - 40 * k], [x + 5 * k, y - 20 * k]], 5 * k, INK);
+      [10, 55, 100].forEach(function (d) { E(g, x - 22 * k, y + d * k, 7 * k, 7 * k, "#F4C430", INK, 2 * k); });
+      L(g, [[x + 40 * k, y + 70 * k], [x + 90 * k, y + 70 * k]], 5 * k, INK); } },
+    sacKivircik: { n: "Kıvırcık saç", c: 1, draw: function (g, x, y, k, col) { col = col || "#8D5524";
+      for (var i = 0; i < 13; i++) { var a = Math.PI * (0.95 + i * 1.1 / 12), r = 120 * k; E(g, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9 + 40 * k, 34 * k, 34 * k, col, INK, 4 * k); } } },
+    sacDuz: { n: "Düz saç", c: 1, draw: function (g, x, y, k, col) { col = col || "#2A1A10";
+      g.beginPath(); g.moveTo(x - 140 * k, y + 120 * k); g.lineTo(x - 140 * k, y + 10 * k); g.quadraticCurveTo(x - 130 * k, y - 110 * k, x, y - 110 * k); g.quadraticCurveTo(x + 130 * k, y - 110 * k, x + 140 * k, y + 10 * k); g.lineTo(x + 140 * k, y + 120 * k); g.lineTo(x + 110 * k, y + 120 * k); g.lineTo(x + 105 * k, y + 20 * k);
+      g.lineTo(x - 30 * k, y + 20 * k); g.lineTo(x - 105 * k, y + 20 * k); g.lineTo(x - 110 * k, y + 120 * k); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 5 * k; g.strokeStyle = INK; g.stroke(); } },
+    sacDiken: { n: "Diken saç", c: 1, draw: function (g, x, y, k, col) { col = col || "#F4C430"; var p = [[x - 125 * k, y + 30 * k]];
+      for (var i = 0; i <= 8; i++) { var a = Math.PI * (1 + i / 8); p.push([x + Math.cos(a) * 165 * k, y + Math.sin(a) * 140 * k + 20 * k]); if (i < 8) { var b = Math.PI * (1 + (i + 0.5) / 8); p.push([x + Math.cos(b) * 110 * k, y + Math.sin(b) * 90 * k + 30 * k]); } }
+      p.push([x + 125 * k, y + 30 * k]); L(g, p, 5 * k, INK, true, col); } },
+    sacOrgu: { n: "Örgülü saç", c: 1, draw: function (g, x, y, k, col) { col = col || "#E07A2E";
+      [-1, 1].forEach(function (d) { for (var i = 0; i < 5; i++) E(g, x + d * 150 * k, y + 20 * k + i * 34 * k, 20 * k, 20 * k, col, INK, 4 * k); E(g, x + d * 150 * k, y + 190 * k, 14 * k, 9 * k, "#E53935", INK, 3 * k); });
+      g.beginPath(); g.moveTo(x - 140 * k, y + 20 * k); g.quadraticCurveTo(x - 130 * k, y - 110 * k, x, y - 110 * k); g.quadraticCurveTo(x + 130 * k, y - 110 * k, x + 140 * k, y + 20 * k); g.quadraticCurveTo(x, y - 40 * k, x - 140 * k, y + 20 * k); g.fillStyle = col; g.fill(); g.lineWidth = 5 * k; g.strokeStyle = INK; g.stroke(); } },
+    sacPerçem: { n: "Kel ve perçem", c: 1, draw: function (g, x, y, k, col) { col = col || "#9E9E9E";
+      [-1, 1].forEach(function (d) { for (var i = 0; i < 3; i++) E(g, x + d * (125 + i * 8) * k, y + (10 + i * 30) * k, 26 * k, 22 * k, col, INK, 4 * k); });
+      Q(g, [x - 10 * k, y - 120 * k], [x + 20 * k, y - 160 * k], [x + 30 * k, y - 120 * k], 7 * k, INK); } },
+    yildiz: { n: "Yıldız", draw: function (g, x, y, k) { var p = []; for (var i = 0; i < 10; i++) { var r = (i % 2 ? 11 : 26) * k, a = -Math.PI / 2 + i * Math.PI / 5; p.push([x + r * Math.cos(a), y + r * Math.sin(a)]); } L(g, p, 3 * k, "#B07A10", true, "#F4C430"); } }
+  };
+  var sticker = "goz";
+  (function () {
+    var box = $("stList");
+    Object.keys(STICK).forEach(function (key) {
+      var b = document.createElement("button"); b.className = "pick"; b.style.width = "auto"; b.style.padding = "2px"; b.dataset.st = key; b.title = STICK[key].n;
+      b.setAttribute("aria-pressed", String(key === sticker));
+      var c = document.createElement("canvas"); c.width = 160; c.height = 110; c.style.width = "100%"; c.style.display = "block";
+      var g = c.getContext("2d"); g.fillStyle = "#F7E3C8"; g.fillRect(0, 0, 160, 110);
+      var big = STICK[key].c, w = /pinokyo/.test(key) ? 0.55 : big ? 0.3 : 0.9;
+      STICK[key].draw(g, /Sag/.test(key) ? 20 : /Sol/.test(key) ? 140 : 80, big ? (/sac/.test(key) ? 70 : 58) : 50, w);
+      b.appendChild(c); var t = document.createElement("div"); t.textContent = STICK[key].n; t.style.fontSize = "10px"; b.appendChild(t);
+      b.addEventListener("click", function () { sticker = key; box.querySelectorAll("[data-st]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); });
+      box.appendChild(b);
+    });
+  })();
   $("mRight").addEventListener("click", function () { free = false; applyMode(); });
   $("mFree").addEventListener("click", function () { free = true; applyMode(); });
   load(0);
