@@ -481,13 +481,14 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   document.querySelectorAll(".panel h2").forEach(function (h) { h.addEventListener("click", function () { setActive(h.dataset.who); }); });
   /* recorded conversations by Serkan Bilgin */
   var RECS = [{ file: "ses/basima.m4a", title: "Başıma neler geldi hiç sorma",
-    turns: [[0, "kg"], [5.0, "hc"], [8.0, "kg"], [10.5, "hc"], [15.5, "kg"], [19.0, "hc"], [20.0, "kg"], [22.0, "hc"], [24.0, "kg"], [25.0, "hc"], [27.0, "kg"], [28.0, "hc"], [29.5, "kg"], [32.0, "hc"], [34.0, "kg"], [36.5, "hc"], [39.0, "kg"], [41.0, "hc"], [47.5, "kg"], [49.4, "hc"], [51.0, "kg"], [53.0, "hc"], [54.0, "kg"], [57.0, "hc"], [63.0, "kg"], [74.0, "hc"], [77.0, "kg"], [87.0, "hc"]],
+    turns: [[0, "kg"], [5.0, "hc"], [8.0, "kg"], [10.5, "hc"], [15.5, "kg"], [19.0, "hc"], [20.0, "kg"], [22.0, "hc"], [24.0, "kg"], [25.0, "hc"], [27.0, "kg"], [28.0, "hc"], [29.5, "kg"], [32.0, "hc"], [34.0, "kg"], [36.5, "hc"], [39.0, "kg"], [41.0, "hc"], [47.5, "kg"], [49.4, "hc"], [51.0, "kg"], [53.0, "hc"], [54.0, "kg"], [57.0, "hc"], [63.0, "kg"], [74.0, "hc"], [77.0, "kg"], [87.0, "hc"]], end: 89.0,
     events: [[33.6, "butt"], [39.6, "butt"], [53.0, "leave"], [54.0, "back"]] }];   // Karagöz says his line and head-butts Hacivat
   var dlg = { a: null, an: null, buf: null, rec: null }, talkTurn = 0;
   window.__dlgFrame = function () {
     if (!dlg.an || !dlg.a) return;
     dlg.an.getByteTimeDomainData(dlg.buf); var ss = 0; for (var q = 0; q < dlg.buf.length; q++) { var z = (dlg.buf[q] - 128) / 128; ss += z * z; }
     var sl = Math.sqrt(ss / dlg.buf.length) * 5, t = dlg.a.currentTime, who = "kg";
+    if (dlg.rec.end && t >= dlg.rec.end) { stopDlg(); return; }   // the play ends here
     dlg.rec.turns.forEach(function (tr) { if (t >= tr[0]) who = tr[1]; });
     if (sl > 0.06) F[who].talk = Math.max(F[who].talk, Math.min(1, sl));
     if (who !== active) setActive(who);
