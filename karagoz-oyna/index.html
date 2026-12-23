@@ -252,8 +252,10 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     function bang() {
       pat(h); boom();
       var hx = h.x;
-      animate(h, 1400, function (t) { h.x = Math.max(h.w / 2 - 30, Math.min(W - h.w / 2 + 30, hx + dir * 170 * ease(Math.min(1, t * 2.2)))); h.tilt = dir * (t < 0.6 ? Math.sin(t / 0.6 * Math.PI) * 40 : 0); h.lift = Math.max(0, Math.sin(t * Math.PI * 2.2) * 60 * (1 - t)); },
-        function () { h.tilt = 0; h.lift = 0; if (!quiet) say("hc", pick(OUCH)); });
+      animate(h, 1400, function (t) { h.x = Math.max(300, Math.min(700, hx + dir * 170 * ease(Math.min(1, t * 2.2)))); h.tilt = dir * (t < 0.6 ? Math.sin(t / 0.6 * Math.PI) * 40 : 0); h.lift = Math.max(0, Math.sin(t * Math.PI * 2.2) * 60 * (1 - t)); },
+        function () { h.tilt = 0; h.lift = 0; if (!quiet) say("hc", pick(OUCH));
+          // then both come back to the middle of the screen, facing each other
+          setTimeout(function () { walkIn("hc", 640, 900); walkIn("kg", 330, 900); }, 500); });
     }
   }
   function laugh() { swingArm(2); say("kg", pick(KG_LAUGH)); }
@@ -439,7 +441,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     var fx = k.x, fl = k.lift;
     animate(k, 1000, function (t) { k.x = fx + (330 - fx) * ease(t); k.lift = fl * (1 - t) + Math.sin(t * Math.PI) * 110; }, function () { k.lift = 0; tak(); });
   }
-  function walkIn(w, to, ms) { var f = F[w], from = f.x; f.face = to > from ? 1 : -1; animate(f, ms || 1600, function (t) { f.x = from + (to - from) * ease(t); f.walk += 4; f.vx = 2; }, function () { f.face = w === "kg" ? 1 : -1; }); }
+  function walkIn(w, to, ms) { var f = F[w], from = f.x; f.face = to > from ? 1 : -1; animate(f, ms || 1600, function (t) { f.x = from + (to - from) * ease(t); f.walk += 4; f.vx = 2; }, function () { f.face = w === "kg" ? 1 : -1; f.x = to; }); }
   function singer(t) { var w = "hc"; for (var i = 0; i < TURNS.length; i++) if (t >= TURNS[i][0]) w = TURNS[i][1]; return w; }
   function stopSong() { if (song.a) { song.a.pause(); song.a.currentTime = 0; } if (song.onRoof) { if (F.kg.lift < 0) popUp(); setTimeout(comeDown, F.kg.lift < 0 ? 900 : 0); } song.an = null; $("song").textContent = "🎶 Çağırma şarkısı"; $("song").setAttribute("aria-pressed", "false"); }
   $("song").addEventListener("click", function () {
