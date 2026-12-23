@@ -109,6 +109,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
 
   <div class="row">
     <button class="pill" id="open">🎺 Perdeyi aç</button>
+    <button class="pill" id="song">🎶 Çağırma şarkısı</button>
     <button class="pill" id="dialog">💬 Konuşsunlar</button>
     <button class="pill" id="mic" aria-pressed="false">🎤 Sesimle konuştur</button>
     <button class="pill" id="close">🌙 Perdeyi kapat</button>
@@ -141,7 +142,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   <form class="say" id="say"><input id="sayText" maxlength="140" placeholder="Seçili tasvire bir şey söylet…" aria-label="Söyletilecek söz"><button class="pill" type="submit">Söyle</button></form>
   <p class="note" id="note"></p>
 </div>
-<footer>Perdedeki Karagöz ve Hacivat geleneksel Karagöz tasvirleridir.<br>Ses kayıtların hiçbir yere gönderilmez; yalnızca bu sayfada, senin cihazında kullanılır.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
+<footer>Perdedeki Karagöz ve Hacivat geleneksel Karagöz tasvirleridir. Çağırma şarkısını Serkan Bilgin seslendirdi.<br>Ses kayıtların hiçbir yere gönderilmez; yalnızca bu sayfada, senin cihazında kullanılır.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
 
 <script>
 (function () {
@@ -263,6 +264,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     // live voice from the microphone makes the chosen figure talk
     if (mic.an) { var lv = level(); if (lv > 0.08) F[active].talk = Math.max(F[active].talk, Math.min(1, lv * 1.6)); }
     if (speaking) F[speaking].talk = Math.max(F[speaking].talk, 0.8);
+    // Serkan Bilgin's recorded song: Hacivat moves with the voice
+    if (song.an) { song.an.getByteTimeDomainData(song.buf); var ss = 0; for (var q = 0; q < song.buf.length; q++) { var z = (song.buf[q] - 128) / 128; ss += z * z; }
+      var sl = Math.sqrt(ss / song.buf.length) * 5; if (sl > 0.06) F.hc.talk = Math.max(F.hc.talk, Math.min(1, sl)); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -374,6 +378,24 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       mic.stream = st; var src = c.createMediaStreamSource(st); mic.an = c.createAnalyser(); mic.an.fftSize = 1024; mic.buf = new Uint8Array(mic.an.fftSize); src.connect(mic.an);
       b.setAttribute("aria-pressed", "true"); note("Konuş: seçili tasvir (" + (active === "kg" ? "Karagöz" : "Hacivat") + ") seninle birlikte konuşur. Diğerini seçmek için ona dokun.");
     }).catch(function () { note("Mikrofon izni verilmedi."); });
+  });
+
+  /* ---------- the calling song (Çağırma şarkısı), recorded by Serkan Bilgin ---------- */
+  var song = { a: null, an: null, buf: null };
+  function stopSong() { if (song.a) { song.a.pause(); song.a.currentTime = 0; } song.an = null; $("song").textContent = "🎶 Çağırma şarkısı"; $("song").setAttribute("aria-pressed", "false"); }
+  $("song").addEventListener("click", function () {
+    var c = ctx();
+    if (song.a && !song.a.paused) { stopSong(); return; }
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (!box.classList.contains("open")) box.classList.add("open");
+    if (!song.a) {
+      song.a = new Audio("ses/cagirma.m4a"); song.a.preload = "auto";
+      try { var src = c.createMediaElementSource(song.a), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(c.destination); song.node = an; song.buf = new Uint8Array(an.fftSize); } catch (e) { }
+      song.a.addEventListener("ended", stopSong);
+    }
+    song.an = song.node || null; setActive("hc");
+    song.a.play().then(function () { $("song").textContent = "⏹ Şarkıyı durdur"; $("song").setAttribute("aria-pressed", "true"); note("Çağırma şarkısı · Serkan Bilgin'in sesinden"); })
+      .catch(function () { song.an = null; note("Ses çalınamadı; ekrana bir kez dokunup tekrar dene."); });
   });
 
   /* ---------- buttons ---------- */
