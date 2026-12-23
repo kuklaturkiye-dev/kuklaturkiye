@@ -479,7 +479,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   document.querySelectorAll(".panel h2").forEach(function (h) { h.addEventListener("click", function () { setActive(h.dataset.who); }); });
   /* recorded conversations by Serkan Bilgin; after them the button goes on with the written ones */
   var RECS = [{ file: "ses/basima.m4a", title: "Başıma neler geldi hiç sorma",
-    turns: [[0, "kg"], [5.0, "hc"], [11.3, "kg"], [12.6, "hc"], [15.7, "kg"], [18.7, "hc"], [28.0, "kg"], [32.0, "hc"], [47.5, "kg"], [49.4, "hc"], [50.9, "kg"], [52.3, "hc"], [54.7, "kg"], [72.6, "hc"], [76.5, "kg"], [77.9, "hc"], [86.8, "kg"], [87.6, "hc"]] }];
+    turns: [[0, "kg"], [5.0, "hc"], [8.0, "kg"], [12.6, "hc"], [15.7, "kg"], [18.7, "hc"], [28.0, "kg"], [32.0, "hc"], [47.5, "kg"], [49.4, "hc"], [50.9, "kg"], [52.3, "hc"], [54.7, "kg"], [72.6, "hc"], [76.5, "kg"], [77.9, "hc"], [86.8, "kg"], [87.6, "hc"]] }];
   var dlg = { a: null, an: null, buf: null, rec: null }, talkTurn = 0;
   window.__dlgFrame = function () {
     if (!dlg.an || !dlg.a) return;
