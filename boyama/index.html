@@ -83,6 +83,10 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
         <h2>🛒 BU AHŞAP KİT SATILIK</h2>
         <div style="font-size:14px;line-height:1.45;color:#E4D3AE">Eklemli ahşap tasviri evde gerçekten boyayın. Fiyat için <b style="color:#7FE0A0">💬 WhatsApp'tan yazın</b>.</div>
       </a>
+      <div class="box" id="exBox" style="display:none"><h2>💡 ÖRNEK BOYAMALAR</h2>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="exList"></div>
+        <img id="exBig" alt="" style="display:none;width:100%;margin-top:8px;border-radius:10px;background:#fff">
+      </div>
       <div class="box"><h2>RENKLER</h2><div class="pal" id="pal"></div></div>
       <div class="box">
         <div class="tools">
@@ -159,6 +163,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (saved) px.putImageData(saved.img, 0, 0);
     $("ref").src = "img/" + cur.id + "-kucuk.webp?v=13";
     strict = null; palette(COLORS); $("modeBox").style.display = "none";
+    var EX = { "tahta-kukla": [["pinokyo", "Pinokyo"], ["asker", "Kurşun Asker"], ["palyaco", "Palyaço"], ["denizci", "Denizci"]] }[cur.id];
+    $("exBox").style.display = EX ? "" : "none"; $("exBig").style.display = "none";
+    if (EX) $("exList").innerHTML = EX.map(function (e) { return '<button class="pick" style="width:auto;padding:2px" data-ex="' + e[0] + '" title="' + e[1] + '"><img src="ornek/' + cur.id + '-' + e[0] + '.webp" alt="' + e[1] + '" style="height:70px">' + e[1] + '</button>'; }).join("");
     var kit = cur.kind === "oyma";
     $("kitBox").style.display = kit ? "" : "none";
     if (kit) $("kitBox").href = "https://wa.me/905053257032?text=" + encodeURIComponent("Merhaba, Kukla Türkiye sitesindeki satılık ahşap " + (cur.id.indexOf("karagoz") === 0 ? "Karagöz" : "Hacivat") + " boyama kiti için fiyat öğrenmek istiyorum.");
@@ -297,6 +304,11 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
       o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.16); } catch (e) { }
   }
+  $("exList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ex]"); if (!b) return; var big = $("exBig"), src = "ornek/" + cur.id + "-" + b.dataset.ex + ".webp";
+    if (big.style.display !== "none" && big.getAttribute("src") === src) { big.style.display = "none"; return; }
+    big.src = src; big.alt = b.title; big.style.display = "block";
+  });
   $("mRight").addEventListener("click", function () { free = false; applyMode(); });
   $("mFree").addEventListener("click", function () { free = true; applyMode(); });
   load(0);
