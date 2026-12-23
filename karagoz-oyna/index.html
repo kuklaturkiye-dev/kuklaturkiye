@@ -165,7 +165,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   <form class="say" id="say"><input id="sayText" maxlength="140" placeholder="Seçili tasvire bir şey söylet…" aria-label="Söyletilecek söz"><button class="pill" type="submit">Söyle</button></form>
   <p class="note" id="note"></p>
 </div>
-<footer>Perdedeki Karagöz ve Hacivat geleneksel Karagöz tasvirleridir. Çağırma şarkısını Serkan Bilgin seslendirdi.<br>Ses kayıtların hiçbir yere gönderilmez; yalnızca bu sayfada, senin cihazında kullanılır.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
+<footer>Perdedeki Karagöz ve Hacivat geleneksel Karagöz tasvirleridir. Çağırma şarkısını ve “Başıma neler geldi hiç sorma” konuşmasını Serkan Bilgin seslendirdi.<br>Ses kayıtların hiçbir yere gönderilmez; yalnızca bu sayfada, senin cihazında kullanılır.<br><a href="../">Kukla Türkiye</a> · Bu oyun ücretsizdir, reklam yoktur.</footer>
 
 <script>
 (function () {
@@ -287,6 +287,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     // live voice from the microphone makes the chosen figure talk
     if (mic.an) { var lv = level(); if (lv > 0.08) F[active].talk = Math.max(F[active].talk, Math.min(1, lv * 1.6)); }
     if (speaking) F[speaking].talk = Math.max(F[speaking].talk, 0.8);
+    if (window.__dlgFrame) window.__dlgFrame();
     // Serkan Bilgin's recorded song: Hacivat moves with the voice
     if (song.an) { song.an.getByteTimeDomainData(song.buf); var ss = 0; for (var q = 0; q < song.buf.length; q++) { var z = (song.buf[q] - 128) / 128; ss += z * z; }
       var sl = Math.sqrt(ss / song.buf.length) * 5, who = singer(song.a.currentTime);
@@ -442,7 +443,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   function singer(t) { var w = "hc"; for (var i = 0; i < TURNS.length; i++) if (t >= TURNS[i][0]) w = TURNS[i][1]; return w; }
   function stopSong() { if (song.a) { song.a.pause(); song.a.currentTime = 0; } if (song.onRoof) { if (F.kg.lift < 0) popUp(); setTimeout(comeDown, F.kg.lift < 0 ? 900 : 0); } song.an = null; $("song").textContent = "🎶 Çağırma şarkısı"; $("song").setAttribute("aria-pressed", "false"); }
   $("song").addEventListener("click", function () {
-    var c = ctx();
+    var c = ctx(); if (typeof stopDlg === "function" && dlg.a && !dlg.a.paused) stopDlg();
     if (song.a && !song.a.paused) { stopSong(); return; }
     if (window.speechSynthesis) speechSynthesis.cancel();
     if (!box.classList.contains("open")) box.classList.add("open");
@@ -476,7 +477,44 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     });
   });
   document.querySelectorAll(".panel h2").forEach(function (h) { h.addEventListener("click", function () { setActive(h.dataset.who); }); });
-  $("dialog").addEventListener("click", function () { ctx(); playDialog(); });
+  /* recorded conversations by Serkan Bilgin; after them the button goes on with the written ones */
+  var RECS = [{ file: "ses/basima.m4a", title: "Başıma neler geldi hiç sorma",
+    turns: [[0, "kg"], [5.0, "hc"], [11.3, "kg"], [12.6, "hc"], [15.7, "kg"], [18.7, "hc"], [28.0, "kg"], [32.0, "hc"], [47.5, "kg"], [49.4, "hc"], [50.9, "kg"], [52.3, "hc"], [54.7, "kg"], [72.6, "hc"], [76.5, "kg"], [77.9, "hc"], [86.8, "kg"], [87.6, "hc"]] }];
+  var dlg = { a: null, an: null, buf: null, rec: null }, talkTurn = 0;
+  window.__dlgFrame = function () {
+    if (!dlg.an || !dlg.a) return;
+    dlg.an.getByteTimeDomainData(dlg.buf); var ss = 0; for (var q = 0; q < dlg.buf.length; q++) { var z = (dlg.buf[q] - 128) / 128; ss += z * z; }
+    var sl = Math.sqrt(ss / dlg.buf.length) * 5, t = dlg.a.currentTime, who = "kg";
+    dlg.rec.turns.forEach(function (tr) { if (t >= tr[0]) who = tr[1]; });
+    if (sl > 0.06) F[who].talk = Math.max(F[who].talk, Math.min(1, sl));
+    if (who !== active) setActive(who);
+  };
+  function stopDlg() { if (dlg.a) { dlg.a.pause(); } dlg.an = null; $("dialog").textContent = "💬 Konuşsunlar"; $("dialog").setAttribute("aria-pressed", "false"); }
+  function playRec(rec) {
+    var c = ctx();
+    if (song.a && !song.a.paused) stopSong();
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (!box.classList.contains("open")) box.classList.add("open");
+    // both on the stage, facing each other
+    if (song.onRoof) comeDown(); else if (F.kg.x < 60 || F.kg.x > 560) walkIn("kg", 330);
+    if (F.hc.x < 420 || F.hc.x > 740) walkIn("hc", 640);
+    F.kg.face = 1; F.hc.face = -1;
+    if (dlg.rec !== rec) {
+      if (dlg.a) dlg.a.pause();
+      dlg.a = new Audio(rec.file); dlg.rec = rec; dlg.node = null;
+      try { var src = c.createMediaElementSource(dlg.a), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(c.destination); dlg.node = an; dlg.buf = new Uint8Array(an.fftSize); } catch (e) { }
+      dlg.a.addEventListener("ended", stopDlg);
+    }
+    dlg.a.currentTime = 0; dlg.an = dlg.node;
+    dlg.a.play().then(function () { $("dialog").textContent = "⏹ Konuşmayı durdur"; $("dialog").setAttribute("aria-pressed", "true"); note("“" + rec.title + "” · Serkan Bilgin'in sesinden"); })
+      .catch(function () { dlg.an = null; note("Ses çalınamadı; ekrana bir kez dokunup tekrar dene."); });
+  }
+  $("dialog").addEventListener("click", function () {
+    ctx();
+    if (dlg.a && !dlg.a.paused) { stopDlg(); return; }
+    var n = talkTurn++ % (RECS.length + DIALOGS.length);
+    if (n < RECS.length) playRec(RECS[n]); else playDialog();
+  });
   $("say").addEventListener("submit", function (e) {
     e.preventDefault(); var t = $("sayText").value.trim(); if (!t) return; ctx(); say(active, t); $("sayText").value = "";
   });
@@ -500,7 +538,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   box.addEventListener("pointerdown", function () { if (!box.classList.contains("open")) openStage(); }, true);
   setTimeout(function () { if (!box.classList.contains("open")) { box.classList.add("open"); } }, 900);
 
-  window.__perde = { F: F, say: say, headButt: headButt, swingArm: swingArm, seek: function (t) { if (song.a) song.a.currentTime = t; }, popUp: function () { song.kgIn = true; popUp(); }, jump: function () { jumpOnHacivat(); } };
+  window.__perde = { dlg: function () { return dlg; }, F: F, say: say, headButt: headButt, swingArm: swingArm, seek: function (t) { if (song.a) song.a.currentTime = t; }, popUp: function () { song.kgIn = true; popUp(); }, jump: function () { jumpOnHacivat(); } };
 })();
 </script>
 </body>
