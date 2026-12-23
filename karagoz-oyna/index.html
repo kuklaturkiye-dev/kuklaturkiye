@@ -237,7 +237,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     var f = F.kg; n = n || 3;
     animate(f, 520 * n, function (t) { f.arm = -Math.sin(t * Math.PI * 2 * n) * 55 * Math.sin(t * Math.PI); }, function () { f.arm = 0; });
   }
-  function headButt() {
+  function headButt(quiet) {
     var k = F.kg, h = F.hc;
     var dir = h.x > k.x ? 1 : -1;
     k.face = dir;
@@ -248,12 +248,12 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       if (t < 0.55) { k.x = startX + (target - startX) * ease(t / 0.55); k.tilt = -Math.sin(t / 0.55 * Math.PI * 6) * 3; }
       else if (t < 0.7) { var u = (t - 0.55) / 0.15; k.tilt = -u * 32 * 1; if (!hit && u > 0.7) { hit = true; bang(); } }
       else { k.tilt = -32 * (1 - (t - 0.7) / 0.3); }
-    }, function () { k.tilt = 0; laugh(); });
+    }, function () { k.tilt = 0; if (quiet) swingArm(2); else laugh(); });
     function bang() {
       pat(h); boom();
       var hx = h.x;
       animate(h, 1400, function (t) { h.x = Math.max(h.w / 2 - 30, Math.min(W - h.w / 2 + 30, hx + dir * 170 * ease(Math.min(1, t * 2.2)))); h.tilt = dir * (t < 0.6 ? Math.sin(t / 0.6 * Math.PI) * 40 : 0); h.lift = Math.max(0, Math.sin(t * Math.PI * 2.2) * 60 * (1 - t)); },
-        function () { h.tilt = 0; h.lift = 0; say("hc", pick(OUCH)); });
+        function () { h.tilt = 0; h.lift = 0; if (!quiet) say("hc", pick(OUCH)); });
     }
   }
   function laugh() { swingArm(2); say("kg", pick(KG_LAUGH)); }
@@ -479,7 +479,8 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   document.querySelectorAll(".panel h2").forEach(function (h) { h.addEventListener("click", function () { setActive(h.dataset.who); }); });
   /* recorded conversations by Serkan Bilgin; after them the button goes on with the written ones */
   var RECS = [{ file: "ses/basima.m4a", title: "Başıma neler geldi hiç sorma",
-    turns: [[0, "kg"], [5.0, "hc"], [8.0, "kg"], [10.5, "hc"], [15.5, "kg"], [19.0, "hc"], [20.0, "kg"], [22.0, "hc"], [28.0, "kg"], [32.0, "hc"], [47.5, "kg"], [49.4, "hc"], [50.9, "kg"], [52.3, "hc"], [54.7, "kg"], [72.6, "hc"], [76.5, "kg"], [77.9, "hc"], [86.8, "kg"], [87.6, "hc"]] }];
+    turns: [[0, "kg"], [5.0, "hc"], [8.0, "kg"], [10.5, "hc"], [15.5, "kg"], [19.0, "hc"], [20.0, "kg"], [22.0, "hc"], [24.0, "kg"], [25.0, "hc"], [27.0, "kg"], [28.0, "hc"], [29.5, "kg"], [32.0, "hc"], [34.0, "kg"], [36.5, "hc"], [47.5, "kg"], [49.4, "hc"], [50.9, "kg"], [52.3, "hc"], [54.7, "kg"], [72.6, "hc"], [76.5, "kg"], [77.9, "hc"], [86.8, "kg"], [87.6, "hc"]],
+    events: [[35.4, "butt"]] }];   // Karagöz says his line and head-butts Hacivat
   var dlg = { a: null, an: null, buf: null, rec: null }, talkTurn = 0;
   window.__dlgFrame = function () {
     if (!dlg.an || !dlg.a) return;
@@ -488,6 +489,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     dlg.rec.turns.forEach(function (tr) { if (t >= tr[0]) who = tr[1]; });
     if (sl > 0.06) F[who].talk = Math.max(F[who].talk, Math.min(1, sl));
     if (who !== active) setActive(who);
+    (dlg.rec.events || []).forEach(function (ev, i) {
+      if (t >= ev[0] && t < ev[0] + 1.5 && !dlg.done[i]) { dlg.done[i] = true; if (ev[1] === "butt") headButt(true); }
+    });
   };
   function stopDlg() { if (dlg.a) { dlg.a.pause(); } dlg.an = null; $("dialog").textContent = "💬 Konuşsunlar"; $("dialog").setAttribute("aria-pressed", "false"); }
   function playRec(rec) {
@@ -505,7 +509,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       try { var src = c.createMediaElementSource(dlg.a), an = c.createAnalyser(); an.fftSize = 1024; src.connect(an); an.connect(c.destination); dlg.node = an; dlg.buf = new Uint8Array(an.fftSize); } catch (e) { }
       dlg.a.addEventListener("ended", stopDlg);
     }
-    dlg.a.currentTime = 0; dlg.an = dlg.node;
+    dlg.a.currentTime = 0; dlg.an = dlg.node; dlg.done = {};
     dlg.a.play().then(function () { $("dialog").textContent = "⏹ Konuşmayı durdur"; $("dialog").setAttribute("aria-pressed", "true"); note("“" + rec.title + "” · Serkan Bilgin'in sesinden"); })
       .catch(function () { dlg.an = null; note("Ses çalınamadı; ekrana bir kez dokunup tekrar dene."); });
   }
