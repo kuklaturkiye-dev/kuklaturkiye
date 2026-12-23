@@ -54,7 +54,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   <a class="pill" href="../oyunlar.html" style="text-decoration:none">🎮 Tüm oyunlar</a>
 </div>
 <h1>Boyama</h1>
-<p class="lead">Bir resim seç; boya kovasıyla bir yere dokun, o parça boyansın. Fırçayla da istediğin gibi boya!</p>
+<p class="lead">Bir resim seç; boya kovasıyla bir yere dokun, o parça boyansın. Fırçayla da istediğin gibi boya, düz çizgi de çekebilirsin!</p>
 <div class="wrap">
   <div class="picks" id="picks" aria-label="Boyanacak resimler"></div>
   <div class="main">
@@ -65,6 +65,7 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
         <div class="tools">
           <button class="pill" data-tool="fill" aria-pressed="true">🪣 Kova</button>
           <button class="pill" data-tool="brush" aria-pressed="false">🖌 Fırça</button>
+          <button class="pill" data-tool="line" aria-pressed="false">📏 Düz çizgi</button>
           <button class="pill" data-tool="erase" aria-pressed="false">🧽 Silgi</button>
         </div>
         <div class="tools" style="margin-top:8px" id="sizes">
@@ -242,13 +243,23 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       var x = Math.floor(p.x), y = Math.floor(p.y), id = regionData[y * cur.w + x];
       if (!id || id < 2) return;
       var right = strict.answer[id];
-      if (tool === "brush" && right && right.toLowerCase() !== color.toLowerCase()) { wrong(right); return; }
+      if ((tool === "brush" || tool === "line") && right && right.toLowerCase() !== color.toLowerCase()) { wrong(right); return; }
       clip = regionMask(id);
     }
-    pushUndo(); drawing = p; cv.setPointerCapture(e.pointerId); stroke(p, p);
+    pushUndo(); drawing = p; cv.setPointerCapture(e.pointerId);
+    if (tool === "line") { lineStart = p; lineBase = px.getImageData(0, 0, cur.w, cur.h); stroke(p, p); return; }
+    last = [p]; stroke(p, p);
   });
-  cv.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); stroke(drawing, p); drawing = p; });
-  function endStroke() { drawing = null; }
+  var lineStart = null, lineBase = null, last = [];
+  cv.addEventListener("pointermove", function (e) {
+    if (!drawing) return; var p = pos(e);
+    if (tool === "line") { px.putImageData(lineBase, 0, 0); stroke(lineStart, p); return; }   // a straight line that follows the finger
+    // the brush smooths out shaky hands: it follows the average of the last few points
+    last.push(p); if (last.length > 4) last.shift();
+    var q = { x: 0, y: 0 }; last.forEach(function (o) { q.x += o.x / last.length; q.y += o.y / last.length; });
+    stroke(drawing, q); drawing = q;
+  });
+  function endStroke() { drawing = null; lineStart = lineBase = null; last = []; }
   cv.addEventListener("pointerup", endStroke); cv.addEventListener("pointercancel", endStroke);
   var clip = null, sc = document.createElement("canvas"), sx = sc.getContext("2d"), masks = {};
   function regionMask(id) {
