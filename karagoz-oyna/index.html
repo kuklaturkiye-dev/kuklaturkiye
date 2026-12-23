@@ -268,7 +268,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (song.an) { song.an.getByteTimeDomainData(song.buf); var ss = 0; for (var q = 0; q < song.buf.length; q++) { var z = (song.buf[q] - 128) / 128; ss += z * z; }
       var sl = Math.sqrt(ss / song.buf.length) * 5, who = singer(song.a.currentTime);
       if (sl > 0.06) F[who].talk = Math.max(F[who].talk, Math.min(1, sl));
-      if (who !== active) setActive(who); }
+      if (who !== active) setActive(who);
+      // Karagöz is not on the stage until Hacivat has called him (about the 50th second)
+      if (song.a.currentTime >= KG_IN && !song.kgIn) { song.kgIn = true; walkIn("kg", 330, 800); } }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -385,9 +387,11 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
   /* ---------- the calling song (Çağırma şarkısı), recorded by Serkan Bilgin ---------- */
   var song = { a: null, an: null, buf: null };
   // who is speaking in the recording, from this second on (Hacivat starts)
-  var TURNS = [[0, "hc"], [5.3, "kg"], [12.4, "hc"], [25.5, "kg"], [32.5, "hc"], [49.8, "kg"], [54.5, "hc"], [62.3, "kg"], [65.1, "hc"], [67.2, "kg"]];
+  var TURNS = [[0, "hc"], [50, "kg"], [54.5, "hc"], [62.3, "kg"], [65.1, "hc"], [67.2, "kg"]];
+  var KG_IN = 49.2;   // he walks in fast and is on the stage at the 50th second
+  function walkIn(w, to, ms) { var f = F[w], from = f.x; f.face = to > from ? 1 : -1; animate(f, ms || 1600, function (t) { f.x = from + (to - from) * ease(t); f.walk += 4; f.vx = 2; }, function () { f.face = w === "kg" ? 1 : -1; }); }
   function singer(t) { var w = "hc"; for (var i = 0; i < TURNS.length; i++) if (t >= TURNS[i][0]) w = TURNS[i][1]; return w; }
-  function stopSong() { if (song.a) { song.a.pause(); song.a.currentTime = 0; } song.an = null; $("song").textContent = "🎶 Çağırma şarkısı"; $("song").setAttribute("aria-pressed", "false"); }
+  function stopSong() { if (song.a) { song.a.pause(); song.a.currentTime = 0; } if (F.kg.x < 0) walkIn("kg", 330); song.an = null; $("song").textContent = "🎶 Çağırma şarkısı"; $("song").setAttribute("aria-pressed", "false"); }
   $("song").addEventListener("click", function () {
     var c = ctx();
     if (song.a && !song.a.paused) { stopSong(); return; }
@@ -399,9 +403,10 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       song.a.addEventListener("ended", stopSong);
     }
     song.an = song.node || null; setActive("hc");
-    // Hacivat comes in from the right and Karagöz from the left, facing each other
-    F.kg.face = 1; F.hc.face = -1;
-    song.a.play().then(function () { $("song").textContent = "⏹ Şarkıyı durdur"; $("song").setAttribute("aria-pressed", "true"); note("Çağırma · Serkan Bilgin'in sesinden: önce Hacivat başlar, sonra Karagöz cevap verir."); })
+    // Hacivat sings alone first; Karagöz waits off stage until he is called
+    if (song.a.currentTime < KG_IN) { song.kgIn = false; F.kg.anim = null; F.kg.x = -160; F.kg.y = 0; F.kg.lift = 0; F.kg.tilt = 0; if (F.hc.x < 300 || F.hc.x > W) walkIn("hc", 600); }
+    F.hc.face = -1;
+    song.a.play().then(function () { $("song").textContent = "⏹ Şarkıyı durdur"; $("song").setAttribute("aria-pressed", "true"); note("Çağırma · Serkan Bilgin'in sesinden: Hacivat perdede yalnız; Karagöz çağrılınca gelir."); })
       .catch(function () { song.an = null; note("Ses çalınamadı; ekrana bir kez dokunup tekrar dene."); });
   });
 
