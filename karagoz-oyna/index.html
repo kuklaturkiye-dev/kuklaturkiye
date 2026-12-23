@@ -266,7 +266,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
     if (speaking) F[speaking].talk = Math.max(F[speaking].talk, 0.8);
     // Serkan Bilgin's recorded song: Hacivat moves with the voice
     if (song.an) { song.an.getByteTimeDomainData(song.buf); var ss = 0; for (var q = 0; q < song.buf.length; q++) { var z = (song.buf[q] - 128) / 128; ss += z * z; }
-      var sl = Math.sqrt(ss / song.buf.length) * 5; if (sl > 0.06) F.hc.talk = Math.max(F.hc.talk, Math.min(1, sl)); }
+      var sl = Math.sqrt(ss / song.buf.length) * 5, who = singer(song.a.currentTime);
+      if (sl > 0.06) F[who].talk = Math.max(F[who].talk, Math.min(1, sl));
+      if (who !== active) setActive(who); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -382,6 +384,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
 
   /* ---------- the calling song (Çağırma şarkısı), recorded by Serkan Bilgin ---------- */
   var song = { a: null, an: null, buf: null };
+  // who is speaking in the recording, from this second on (Hacivat starts)
+  var TURNS = [[0, "hc"], [5.3, "kg"], [12.4, "hc"], [25.5, "kg"], [32.5, "hc"], [49.8, "kg"], [54.5, "hc"], [62.3, "kg"], [65.1, "hc"], [67.2, "kg"]];
+  function singer(t) { var w = "hc"; for (var i = 0; i < TURNS.length; i++) if (t >= TURNS[i][0]) w = TURNS[i][1]; return w; }
   function stopSong() { if (song.a) { song.a.pause(); song.a.currentTime = 0; } song.an = null; $("song").textContent = "🎶 Çağırma şarkısı"; $("song").setAttribute("aria-pressed", "false"); }
   $("song").addEventListener("click", function () {
     var c = ctx();
@@ -394,7 +399,9 @@ footer{text-align:center;color:#B8A27C;font-size:13px;padding:18px 16px 30px;lin
       song.a.addEventListener("ended", stopSong);
     }
     song.an = song.node || null; setActive("hc");
-    song.a.play().then(function () { $("song").textContent = "⏹ Şarkıyı durdur"; $("song").setAttribute("aria-pressed", "true"); note("Çağırma şarkısı · Serkan Bilgin'in sesinden"); })
+    // Hacivat comes in from the right and Karagöz from the left, facing each other
+    F.kg.face = 1; F.hc.face = -1;
+    song.a.play().then(function () { $("song").textContent = "⏹ Şarkıyı durdur"; $("song").setAttribute("aria-pressed", "true"); note("Çağırma · Serkan Bilgin'in sesinden: önce Hacivat başlar, sonra Karagöz cevap verir."); })
       .catch(function () { song.an = null; note("Ses çalınamadı; ekrana bir kez dokunup tekrar dene."); });
   });
 
